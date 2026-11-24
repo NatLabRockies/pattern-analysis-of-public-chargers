@@ -1,0 +1,73 @@
+# ---------------------------------------------------------------------------
+# Data: never commit raw or derived session/station data. The source EV WATTS
+# and AFDC session data, and every intermediate/output dataframe derived from
+# it, can contain station ids, addresses, coordinates, and postal codes.
+# ---------------------------------------------------------------------------
+*.feather
+*.parquet
+*.csv
+*.xlsx
+*.xls
+*.mat
+*.pkl
+*.pickle
+*.h5
+*.hdf5
+
+# Source / cleaned input data directories
+source_data/
+cleaned_session_dfs/
+
+# Intermediate and output data directories written by the pipeline
+mid_creation_data/
+output_split_session_data/
+output_pattern_analysis_df/
+step_1_list_of_stations_and_venues/
+step_2_list_of_stations_and_power_levels/
+overall_data/
+venue_data/
+power_level_data/
+k_means/
+pattern_analysis_results/
+sunplot_dfs/
+cluster_behavior_type/
+detailed_cluster_plots/
+counts_and_stats_for_paper/
+afdc_station_locator_calculations/
+elbow_test/
+data/
+plots/
+
+# Date-stamped output folders (MM_DD_YYYY and MM_DD_YY)
+[0-9][0-9]_[0-9][0-9]_[0-9][0-9][0-9][0-9]/
+[0-9][0-9]_[0-9][0-9]_[0-9][0-9]/
+
+# Geographic shapefiles (downloaded separately)
+geographic_map/
+
+# ---------------------------------------------------------------------------
+# Environment / tooling
+# ---------------------------------------------------------------------------
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+.env
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+
+# MATLAB
+*.asv
+*.m~
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
