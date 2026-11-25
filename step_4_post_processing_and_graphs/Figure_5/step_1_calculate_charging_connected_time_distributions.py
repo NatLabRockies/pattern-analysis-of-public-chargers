@@ -1,5 +1,6 @@
 # Script to reshape per-station-day occupancy percentages into box-plot
-# summary statistics consumed by step_2_charging_connected_time_box_plots_by_venue.R.
+# summary statistics consumed by step_2_charging_connected_time_box_plots_by_venue.R
+# (Figure 5).
 #
 # For every venue we read the sunplot per-venue feather (one row per
 # station-day, with percent_0/1/2 columns), convert the three percentages to
@@ -15,17 +16,18 @@
 # across all station-days.
 #
 # Input feathers come from:
-#   ../Figure_7/sunplot_dfs/<cluster_algorithm>/by_venue/L2_<venue>/
+#   ../Figure_7/sunplot_dfs/L2_<venue>/
 #       random_<seed>/<matlab_results_date>/L2_<venue>_with_all_info_complete_patterns_df.feather
 # (written by ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py)
 #
 # Output layout:
-#   data/<cluster_algorithm>/random_<seed>/<matlab_results_date>/
+#   data/random_<seed>/<matlab_results_date>/
 #       L2_station_day_box_stats.{feather,csv}
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
 # Date: November 2026
+
 # %%
 from pathlib import Path
 
@@ -38,7 +40,7 @@ from matplotlib.cbook import boxplot_stats
 # added synthetically here).
 L2_VENUES = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
 
-# random_number_seed, cluster_algorithm, and matlab_results_date are shared
+# random_number_seed and matlab_results_date are shared
 # by every script in step_4_post_processing_and_graphs/ -- edit them once in
 # ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
@@ -48,21 +50,17 @@ for _line in _current_results_path.read_text().splitlines():
         _k, _v = _line.split("=", 1)
         _current_results[_k.strip()] = _v.strip()
 random_number_seed = int(_current_results["random_number_seed"])
-cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 
 SUNPLOT_DFS_ROOT = (
     Path(__file__).resolve().parents[1]
     / "Figure_7"
     / "sunplot_dfs"
-    / cluster_algorithm
-    / "by_venue"
 )
 
 OUTPUT_ROOT = (
     Path(__file__).resolve().parent
     / "data"
-    / cluster_algorithm
     / f"random_{random_number_seed}"
     / matlab_results_date
 )

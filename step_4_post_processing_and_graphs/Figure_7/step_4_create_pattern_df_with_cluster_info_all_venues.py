@@ -1,6 +1,8 @@
 # Script for creating the per-venue and all-venues L2 "complete patterns"
-# dataframes with cluster + behavior_type columns attached. These dfs are
-# consumed by step_5_sunplot_matplotlib_wider_inner.py as well as by
+# dataframes with cluster + behavior_type columns attached, plus one
+# all-venues dataframe per behavior type. Outputs are saved under data/L2_<venue>/
+# and data/overall_data/, and are consumed by
+# step_5_sunplot_matplotlib_wider_inner.py as well as by
 # ../Figure_2/step_1_create_dfs_for_example_profile_and_transformed_version.py
 # and ../Figure_6/step_1_create_dfs_for_example_patterns.py.
 #
@@ -31,9 +33,8 @@ pd.set_option("display.max_rows", None)
 pd.set_option("display.max_columns", None)
 
 ## User Inputs
-# random_number_seed, cluster_algorithm, matlab_results_date, and
-# profile_data_date are shared by every script in
-# step_4_post_processing_and_graphs/ -- edit them once in
+# random_number_seed, matlab_results_date, and profile_data_date are shared
+# by every script in step_4_post_processing_and_graphs/ -- edit them once in
 # ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
 _current_results = {}
@@ -42,7 +43,6 @@ for _line in _current_results_path.read_text().splitlines():
         _k, _v = _line.split("=", 1)
         _current_results[_k.strip()] = _v.strip()
 random_number_seed = int(_current_results["random_number_seed"])
-cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 profile_data_date = _current_results["profile_data_date"]
 # Date of the venue_data feather/csv files written by
@@ -67,14 +67,14 @@ VENUE_DATA_DIR = (
     / "venue_data"
     / data_date
 )
-CLUSTER_ALGORITHM_BY_VENUE_DIR = (
-    STEP_3_DIR / "step_2_pattern_analysis_using_matlab" / cluster_algorithm / "by_venue"
+MATLAB_RESULTS_DIR = (
+    STEP_3_DIR / "step_2_pattern_analysis_using_matlab"
 )
 
 # Outputs are nested under this script's `data/` folder:
-#   data/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<results_date>/  (per-venue feathers)
-#   data/<cluster_algorithm>/overall_data/random_<seed>/<results_date>/         (all-venue combined + per-behavior)
-OUTPUT_ROOT = SCRIPT_DIR / "data" / cluster_algorithm
+#   data/L2_<venue>/random_<seed>/<results_date>/        (per-venue feathers)
+#   data/overall_data/random_<seed>/<results_date>/      (all-venue combined + per-behavior)
+OUTPUT_ROOT = SCRIPT_DIR / "data"
 OVERALL_DFS_DIR = (
     OUTPUT_ROOT / "overall_data"
     / ("random_" + str(random_number_seed))
@@ -85,7 +85,7 @@ OVERALL_DFS_DIR.mkdir(parents=True, exist_ok=True)
 
 def _per_venue_output_dir(venue: str) -> Path:
     path = (
-        OUTPUT_ROOT / "by_venue" / ("L2_" + venue)
+        OUTPUT_ROOT / ("L2_" + venue)
         / ("random_" + str(random_number_seed))
         / results_date
     )
@@ -102,7 +102,7 @@ def _build_per_venue_and_overall_dfs(venues, venue_dfs):
             VENUE_DATA_DIR / ("L2_" + venue + "_cleaned.feather")
         )
         cluster_csv_path = (
-            CLUSTER_ALGORITHM_BY_VENUE_DIR / ("L2_" + venue)
+            MATLAB_RESULTS_DIR / ("L2_" + venue)
             / ("random_" + str(random_number_seed))
             / matlab_results_date
             / ("clusters_L2_" + venue + ".csv")

@@ -1,11 +1,15 @@
-# Script for creating a 2x3 grid of example daily profiles (and their
-# Walsh-Hadamard-transformed versions).
+# Script for creating the dataframes used to plot Figure 2: six hand-picked
+# example L2 daily profiles (long format) and their Walsh-Hadamard-transformed
+# versions. Profiles are pulled from the all-venues dataframe written by
+# ../Figure_7/step_4_create_pattern_df_with_cluster_info_all_venues.py, and the
+# outputs are written to data/<today>/ for
+# step_2_plot_example_profile_and_transformed_version.R.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
 # Date: November 2026
-#%%
 
+#%%
 import pandas as pd
 import datetime as dt
 import os
@@ -26,9 +30,8 @@ if not os.path.exists(DATA_DIR):
     os.makedirs(DATA_DIR)
 
 ## User Inputs
-# random_number_seed, cluster_algorithm, matlab_results_date, and
-# profile_data_date are shared by every script in
-# step_4_post_processing_and_graphs/ -- edit them once in
+# random_number_seed, matlab_results_date, and profile_data_date are shared
+# by every script in step_4_post_processing_and_graphs/ -- edit them once in
 # ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = SCRIPT_DIR.parent / "current_results_variables.txt"
 _current_results = {}
@@ -37,7 +40,6 @@ for _line in _current_results_path.read_text().splitlines():
         _k, _v = _line.split("=", 1)
         _current_results[_k.strip()] = _v.strip()
 random_number_seed = int(_current_results["random_number_seed"])
-cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 profile_data_date = _current_results["profile_data_date"]
 # Output folder name for this script's outputs. Pinned to matlab_results_date
@@ -54,9 +56,9 @@ CLUSTER = 'Cluster'
 BEHAVIOR_TYPE = 'behavior_type'
 # L2_overall_complete_pattern_df_with_cluster_info_all_venues.feather is
 # written by ../Figure_7/step_4_create_pattern_df_with_cluster_info_all_venues.py
-# under Figure_7/data/<cluster_algorithm>/overall_data/random_<seed>/<results_date>/.
+# under Figure_7/data/overall_data/random_<seed>/<results_date>/.
 OVERALL_DFS_DIR = (
-    SCRIPT_DIR.parent / "Figure_7" / "data" / cluster_algorithm / "overall_data"
+    SCRIPT_DIR.parent / "Figure_7" / "data" / "overall_data"
     / ("random_" + str(random_number_seed))
     / results_date
 )

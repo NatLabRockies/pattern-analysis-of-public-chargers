@@ -1,7 +1,9 @@
-# Geographic plots:
-#   Panel A – number of L2 charging station daily profiles (from study data)
-#   Panel B – number of AFDC L2 EV charging stations (Dec 31 2025)
-# One combined figure saved as L2_combined_profiles_and_stations.png
+# Script for creating Figure 4, a pair of US state geographic maps:
+#   Panel A - number of L2 charging station daily profiles by state (from the
+#             state counts written by step_1_state_yearly_and_total_counts.py)
+#   Panel B - number of AFDC L2 EV charging stations by state (Dec 31 2025)
+# Each panel is saved individually, and the two are stacked into one combined
+# figure saved as <today>/L2_combined_profiles_and_stations.png.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -41,7 +43,7 @@ SAVE_DIR = os.path.join(SCRIPT_DIR, DATE)
 if not os.path.exists(SAVE_DIR):
     os.makedirs(SAVE_DIR)
 
-# how to do this:
+# Approach for drawing the US map with Alaska and Hawaii insets is based on:
 # https://medium.com/@alex_44314/use-python-geopandas-to-make-a-us-map-with-alaska-and-hawaii-39a9f5c222c6
 
 # updating state names to abbreviations for merging with geographic data
@@ -97,7 +99,7 @@ def _draw_choropleth(parent_fig, gdf_data, variable, vmax, cbar_label):
     ax = parent_fig.add_subplot(1, 1, 1)
     ax.axis('off')
     # Note: plotting state-by-state avoids unusual coloring behavior with the
-    # value_determined_color column when plotting the whole dataframe at once.
+    # _color column when plotting the whole dataframe at once.
     for row in visframe.itertuples():
         if row.state not in ['AK', 'HI']:
             vf = visframe[visframe.state == row.state]

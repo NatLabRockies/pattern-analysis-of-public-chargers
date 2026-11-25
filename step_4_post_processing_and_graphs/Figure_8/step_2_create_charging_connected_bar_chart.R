@@ -1,5 +1,11 @@
-# Script for creating a visual with bar charts for each venue and behavior type showing charging, connected not charging, and not occupied
-# for weekday and weekend
+# Script for creating Figure 8: a venue x behavior type grid of bar charts
+# showing the average share of the day spent Charging, Connected Not Charging,
+# and Not Occupied for weekdays and weekends, including "Overall" venue and
+# behavior rows/columns. Variants with bootstrap CIs and with 25th/75th
+# percentiles (from
+# step_1_calculate_charging_connected_bootstrap_cis_and_quartiles.py), each
+# with and without a secondary hours-per-day axis, are saved to
+# random_<seed>/<today>/.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -10,7 +16,7 @@ current_path <- getActiveDocumentContext()$path
 setwd(dirname(current_path))
 
 ## user inputs
-# random_number_seed, cluster_algorithm, and matlab_results_date are shared by
+# random_number_seed and matlab_results_date are shared by
 # every script in step_4_post_processing_and_graphs/ -- they live in
 # ../current_results_variables.txt. Read them here so Python and R always
 # agree on which MATLAB run is being post-processed.
@@ -26,13 +32,11 @@ read_current_results_variables <- function() {
   }
   list(
     random_number_seed = parse_val("random_number_seed"),
-    cluster_algorithm = parse_val("cluster_algorithm"),
     matlab_results_date = parse_val("matlab_results_date")
   )
 }
 .current_results <- read_current_results_variables()
 random_number_seed <- .current_results$random_number_seed
-cluster_algorithm <- .current_results$cluster_algorithm
 # Date stamp of the per-venue sunplot CSVs written by
 # ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py (mirrors
 # `matlab_results_date` there).
@@ -41,8 +45,8 @@ results_date <- .current_results$matlab_results_date
 # Toggle between percent stacks and actual values
 show_percent <- TRUE # TRUE = percent (0–100% per bar), FALSE = actual values
 
-# NEW: Toggle between stacked bars and grouped bars
-stacked_bars <- FALSE # TRUE = stacked bars (your original behavior), FALSE = grouped/dodged bars
+# Toggle between stacked bars and grouped bars
+stacked_bars <- FALSE # TRUE = stacked bars, FALSE = grouped/dodged bars
 
 # Expected venue and behavior ordering
 venue_levels <- c("Business", "Fleet", "Govt", "Hotel", "Leisure", "Med", "Parking", "Retail", "Travel", "Overall")
@@ -66,7 +70,7 @@ venue_labels <- c(
 
 color_values <- c(
   CH  = "#1b9e77", # green
-  CNC = "#d95f02", # blue
+  CNC = "#d95f02", # orange
   NO  = "#7570b3" # purple
 )
 
@@ -77,7 +81,7 @@ data_venue_levels <- venue_levels[venue_levels != "Overall"]
 
 # save directory
 DATE <- format(Sys.Date(), "%m_%d_%Y")
-output_dir <- file.path(cluster_algorithm, paste0("random_", random_number_seed), DATE)
+output_dir <- file.path(paste0("random_", random_number_seed), DATE)
 if (!(file.exists(output_dir))) {
   dir.create(file.path(output_dir), recursive = TRUE)
 }
@@ -98,7 +102,6 @@ plot_theme <- function() {
       legend.box = "horizontal",
       legend.text = element_text(size = 20),
       legend.title = element_blank(),
-      # plot.title = element_text(size = 30, hjust = 0.5),
       plot.title = element_blank(),
       axis.title.x = element_text(size = 27, hjust = 0.5),
       axis.line.x = element_blank(),
@@ -129,14 +132,12 @@ label_to_status <- function(label) {
 
 # Build full file path for a given venue. Mirrors the output structure of
 # ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py:
-#   ../Figure_7/sunplot_dfs/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<results_date>/<venue>_sunplot_df.csv
+#   ../Figure_7/sunplot_dfs/L2_<venue>/random_<seed>/<results_date>/<venue>_sunplot_df.csv
 venue_csv_path <- function(venue) {
   file.path(
     "..",
     "Figure_7",
     "sunplot_dfs",
-    cluster_algorithm,
-    "by_venue",
     paste0("L2_", venue),
     paste0("random_", random_number_seed),
     results_date,
@@ -146,13 +147,11 @@ venue_csv_path <- function(venue) {
 
 # Path to the per-venue bootstrap CI CSV produced by
 # step_1_calculate_charging_connected_bootstrap_cis_and_quartiles.py:
-#   data/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<results_date>/
+#   data/L2_<venue>/random_<seed>/<results_date>/
 #       L2_<venue>_charging_connected_bootstrap_cis.csv
 venue_ci_csv_path <- function(venue) {
   file.path(
     "data",
-    cluster_algorithm,
-    "by_venue",
     paste0("L2_", venue),
     paste0("random_", random_number_seed),
     results_date,
@@ -167,7 +166,6 @@ venue_ci_csv_path <- function(venue) {
 overall_ci_csv_path <- function() {
   file.path(
     "data",
-    cluster_algorithm,
     "overall",
     "L2_overall_charging_connected_bootstrap_cis.csv"
   )
@@ -324,7 +322,7 @@ if (length(y_max_raw) == 0L || is.na(y_max_raw)) y_max_raw <- 1
 y_max <- if (show_percent) 1 else y_max_raw
 
 # ---------
-# 5) NEW: Position & plotting data based on toggles
+# 5) Position & plotting data based on toggles
 # ---------
 # If grouped + percent, we need to compute shares per daytype (Weekday/Weekend)
 plot_df <- if (show_percent && !stacked_bars) {
@@ -340,7 +338,7 @@ plot_df <- if (show_percent && !stacked_bars) {
   all_data
 }
 
-# Determine position based on toggles (keeps stacked behavior identical to your original)
+# Determine position based on toggles
 pos_mode <- if (stacked_bars) {
   if (show_percent) "fill" else "stack"
 } else {
@@ -410,11 +408,6 @@ p_base <- ggplot() +
   ) +
   labs(
     title = "Percent of time Charging, Connected Not Charging,\nand Not Occupied by Venue and Behavior type",
-    # subtitle = paste0(
-    #   if (show_percent) "Percent " else "Actual ",
-    #   if (stacked_bars) "stacked bars" else "grouped bars",
-    #   "; grey panels indicate missing venue–behavior combinations"
-    # ),
     x = NULL, y = "Average percentage of hours per day"
   ) +
   plot_theme()

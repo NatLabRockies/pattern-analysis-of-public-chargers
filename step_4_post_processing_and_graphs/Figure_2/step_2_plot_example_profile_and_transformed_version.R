@@ -1,4 +1,7 @@
-# script for creating a 2x3 grid of example patterns for paper
+# Script for plotting Figure 2: a 2x3 grid of example L2 daily profiles, using
+# the example_patterns.csv written by
+# step_1_create_dfs_for_example_profile_and_transformed_version.py. The plot is
+# saved to plots/<today>/example_patterns.jpeg.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov

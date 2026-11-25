@@ -1,7 +1,7 @@
-# script to classify each cluster (for each L2 venue) into a behavior type
+# Script to classify each cluster (for each L2 venue) into a behavior type
 # using the percentage-of-0s-per-time data produced by
 # step_2_create_dfs_for_detailed_cluster_plots.py. Results are saved to
-#   cluster_behavior_type/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<results_date>/
+#   cluster_behavior_type/L2_<venue>/random_<seed>/<results_date>/
 # and are consumed by step_4_create_pattern_df_with_cluster_info_all_venues.py
 # and step_5_sunplot_matplotlib_wider_inner.py (via utilities.py).
 #
@@ -39,7 +39,7 @@ import re
 
 ## User Inputs
 L2_venues = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
-# random_number_seed, cluster_algorithm, and matlab_results_date are shared by
+# random_number_seed and matlab_results_date are shared by
 # every script in step_4_post_processing_and_graphs/ -- edit them once in
 # ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
@@ -49,7 +49,6 @@ for _line in _current_results_path.read_text().splitlines():
         _k, _v = _line.split("=", 1)
         _current_results[_k.strip()] = _v.strip()
 random_number_seed = int(_current_results["random_number_seed"])
-cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 results_date = matlab_results_date
 
@@ -60,11 +59,11 @@ BEHAVIOR_TYPE = 'behavior_type'
 # Path to the percentage_of_0s feather files produced by
 # step_2_create_dfs_for_detailed_cluster_plots.py.
 DETAILED_CLUSTER_PLOT_DATA_ROOT = str(
-    Path(__file__).resolve().parent / "data" / cluster_algorithm / "by_venue"
+    Path(__file__).resolve().parent / "data"
 )
 
 # Output structure mirrors the data/ structure used by step_2.
-OUTPUT_ROOT = str(Path(__file__).resolve().parent / "cluster_behavior_type" / cluster_algorithm / "by_venue")
+OUTPUT_ROOT = str(Path(__file__).resolve().parent / "cluster_behavior_type")
 
 # Allowed behavior types -- the sunplot script (step_5) assumes these exact strings.
 L2_BEHAVIOR_TYPES = [

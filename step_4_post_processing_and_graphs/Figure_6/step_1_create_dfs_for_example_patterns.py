@@ -1,4 +1,10 @@
-# Script for creating example patterns for each behavior type
+# Script for creating the example-pattern dataframes used to plot Figure 6.
+# For each L2 behavior type, three daily profiles are pulled from the
+# all-venues dataframe written by
+# ../Figure_7/step_4_create_pattern_df_with_cluster_info_all_venues.py, reshaped
+# to long format, and saved to
+# data/overall_data/random_<seed>/<matlab_results_date>/ for
+# step_2_create_example_pattern_plots.R.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -15,7 +21,7 @@ pd.set_option("display.max_rows", None)
 pd.set_option('display.max_columns', None)
 
 ## User Inputs
-# random_number_seed, cluster_algorithm, and matlab_results_date are shared by
+# random_number_seed and matlab_results_date are shared by
 # every script in step_4_post_processing_and_graphs/ -- edit them once in
 # ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
@@ -25,7 +31,6 @@ for _line in _current_results_path.read_text().splitlines():
         _k, _v = _line.split("=", 1)
         _current_results[_k.strip()] = _v.strip()
 random_number_seed = int(_current_results["random_number_seed"])
-cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 # Output folder name for this script's outputs. Pinned to matlab_results_date
 # so all data sources feeding the Figure 7 sunplot script (weekday/weekend splits,
@@ -33,17 +38,13 @@ matlab_results_date = _current_results["matlab_results_date"]
 # can be located by a single date input downstream.
 results_date = matlab_results_date
 
-# indexes for specific patterns chosen for each behavior type. Each list
-# selects three example pattern rows out of the cluster's pool. The indexes
-# below are hand-picked from prior runs; new behavior types added to the L2
-# scheme (Always Connected, Extended Early Morning, Early Morning,
-# Extended Evening) need their indexes filled in once example patterns have
-# been visually inspected. Lines whose indexes are still TBD are commented
-# out so the script will run end-to-end on the existing types.
+# indexes for specific patterns for each behavior type. Each list
+# selects three example pattern rows (by position within that behavior type's
+# rows of the all-venues dataframe).
 all_day_ind = [0, 1, 2]
 evening_ind = [0, 1, 2]
-morning_ind = [3,7, 11] #10 might work
-overnight_ind = [5, 5000, 50000] # 7 might work
+morning_ind = [3,7, 11]
+overnight_ind = [5, 5000, 50000]
 sparse_ind = [0, 1, 2]
 always_connected_ind = [0, 1, 5005]
 extended_early_morning_ind = [0, 1, 7]
@@ -59,16 +60,16 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 
 # The combined patterns df is produced by
 # ../Figure_7/step_4_create_pattern_df_with_cluster_info_all_venues.py and lives
-# under Figure_7/data/<cluster_algorithm>/overall_data/random_<seed>/<results_date>/.
+# under Figure_7/data/overall_data/random_<seed>/<results_date>/.
 FIGURE_7_OVERALL_DFS_DIR = (
-    SCRIPT_DIR.parent / "Figure_7" / "data" / cluster_algorithm / "overall_data"
+    SCRIPT_DIR.parent / "Figure_7" / "data" / "overall_data"
     / ("random_" + str(random_number_seed))
     / results_date
 )
 
 # Example-pattern feather/csv outputs live next to this script.
 OVERALL_DFS_DIR = (
-    SCRIPT_DIR / "data" / cluster_algorithm / "overall_data"
+    SCRIPT_DIR / "data" / "overall_data"
     / ("random_" + str(random_number_seed))
     / results_date
 )

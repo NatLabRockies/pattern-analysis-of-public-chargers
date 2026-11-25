@@ -1,7 +1,11 @@
-% Script for doing pattern clustering analysis using k-means clustering on the Walsh Hadamard Transform of the data.
-% Note that this script is for doing clustering with all columns of transformed data (including those that are meaningless).
-% K-means with a random_number_seed of 1 is the default used for the paper results, although comparisons with
-% other random seeds are also run to show analysis robustness.
+% Script for doing pattern clustering analysis using k-means clustering on the Walsh Hadamard Transform of the
+% per-venue L2 daily profile data written by
+% ../step_1_prep_profile_data_for_matlab_pattern_analysis/step_2_clean_and_create_data_for_matlab.py.
+% For each venue, the number of clusters is chosen with the elbow method, and clustering is re-run (up to five
+% passes) to remove singleton clusters. Cluster assignments, inverse-transformed cluster centers, elbow-test
+% results, and per-pass diagnostics are written to L2_<venue>/random_<seed>/<today>/.
+% Note that clustering uses all columns of transformed data (including the zero-padded ones).
+% A random_number_seed of 1 is the default used for the paper results.
 %
 % Author: Robin Steuteville
 % Contact: Robin.Steuteville@nlr.gov
@@ -53,8 +57,8 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
    max_k_clusters = 15; 
 
    % All outputs (plots + data) go under
-   % k_means/by_venue/L2_<venue>/random_<seed>/<output_date>/
-   output_base = append('k_means/by_venue/L2_', venue, '/random_', string(random_number_seed), '/', output_date, '/');
+   % L2_<venue>/random_<seed>/<output_date>/
+   output_base = append('L2_', venue, '/random_', string(random_number_seed), '/', output_date, '/');
    plot_dir_path = output_base;
    data_dir_path = output_base;
 
@@ -67,8 +71,6 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
       mkdir(data_dir_path)
    end
 
-   % AD = AD{:,:};
-
    % Walsh Hadmard Transform
 
    w = fwht(AD');
@@ -78,8 +80,6 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
    % will be performed on this matrix 
    Wal = w';
    clear w  % free the pre-transpose copy; only Wal is used below
-
-   % writematrix(Wal,'walsh_hadamard_transform_L2_business.csv');
 
    % Determining number of clusters
 
@@ -135,7 +135,7 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
    end
    writematrix(idx, append(indices_dir, 'pass1_idx.csv'));
 
-   %process of finding out indices which have only one vehicle in it
+   %process of finding out indices which have only one member in it
 
    t = tabulate(idx);
 
@@ -143,7 +143,7 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
 
    t1 = t(:,1);
    t2 = t(:,2);
-   p = find(t2==1); % 'p' gives the cluster numbers which have only one vehicle in it
+   p = find(t2==1); % 'p' gives the cluster numbers which have only one member in it
 
    % Deleting particular rows from Wal 
 
@@ -191,7 +191,7 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
 
       writematrix(idx, append(indices_dir, 'pass2_idx.csv'));
 
-      %process of finding out indices which have only one vehicle in it
+      %process of finding out indices which have only one member in it
 
       flag = 10;
       
@@ -246,13 +246,13 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
                end
          end
 
-         % Second Clustering
+         % Third Clustering
 
          [idx,C] = kmeans(Wal,k,'Options',opts,'Replicates',num_replicates);
 
          writematrix(idx, append(indices_dir, 'pass3_idx.csv'));
 
-         %process of finding out indices which have only one vehicle in it
+         %process of finding out indices which have only one member in it
 
          flag = 18;
          t6 = tabulate(idx);
@@ -310,13 +310,13 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
                end
          end
 
-         % Third Clustering
+         % Fourth Clustering
 
          [idx,C] = kmeans(Wal,k,'Options',opts,'Replicates',num_replicates);
 
          writematrix(idx, append(indices_dir, 'pass4_idx.csv'));
 
-         %process of finding out indices which have only one vehicle in it
+         %process of finding out indices which have only one member in it
 
          flag = 26;
          t9 = tabulate(idx);
@@ -374,13 +374,13 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
                   end
                end
 
-               % Forth Clustering
+               % Fifth Clustering
 
                [idx,C] = kmeans(Wal,k,'Options',opts,'Replicates',num_replicates);
 
                writematrix(idx, append(indices_dir, 'pass5_idx.csv'));
 
-               %process of finding out indices which have only one vehicle in it
+               %process of finding out indices which have only one member in it
 
                flag = 34;
                t12 = tabulate(idx);
@@ -419,14 +419,14 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
 
    % No need to run kmeans again as it is already done! 
 
-   % writing csvs just to keep a check no need in final program
+   % writing final cluster assignments
 
    clusters_filename = append(data_dir_path, 'clusters_L2_', venue, '.csv');
    writematrix(idx, clusters_filename);
 
    % Last step inverse WH transform 
 
-   %use inverse WH transform to get composite pattern for cluste
+   %use inverse WH transform to get composite pattern for each cluster
    I = ifwht(C');
    inverse_filename = append(data_dir_path, 'inverse_L2_', venue, '.csv');
    writematrix(I, inverse_filename);

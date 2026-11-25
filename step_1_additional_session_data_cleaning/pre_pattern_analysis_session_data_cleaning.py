@@ -1,10 +1,13 @@
-"""
-@Author: Robin Steuteville
-Objective: Script for for additional pattern analysis cleaning of sessions data
-    (prior to reorganizing for pattern analysis)
-Date: November 2026
-Contact: Robin.Steuteville@nlr.gov
-"""
+# Script for additional cleaning of the combined EVW/AFDC L2 sessions data prior
+# to reorganizing it for pattern analysis. Drops sessions whose port_id/station_id
+# combination is not in the EVW port.csv files, attaches the per-station EVW
+# port count, records the source database (EVW or AFDC), and builds normalized
+# lat_lon and address_zip columns. Output is written to
+# mid_creation_data/<today>/L2_df_pattern_analysis_<today>.feather.
+#
+# Author: Robin Steuteville
+# Contact: Robin.Steuteville@nlr.gov
+# Date: November 2026
 
 #%%
 from pathlib import Path
@@ -64,13 +67,12 @@ L2_df_updated = L2_df_updated.drop(columns=['station_id_x', 'station_id_y'])
 # AFDC station_ids won't be present in evw_port_counts so they stay NaN.
 L2_df_updated = L2_df_updated.merge(evw_port_counts, on=STATION_ID, how='left')
 
-# TODO: here also add port_id for afdc data!
-
 # recording which database (EVW or AFDC) each session came from
 L2_df_updated[DATABASE_COLUMN] = L2_df_updated[ID].astype(str).apply(origin_database)
 
-# creating old station id column (for now just exact copy of station id column)
-# in order to keep info about old station_id when I change the new EVW station ids
+# creating old station id column (exact copy of station id column) in order to
+# keep info about the original station_id once EVW station ids are updated
+# downstream
 L2_df_updated[OLD_STATION_ID_COLUMN] = L2_df_updated[STATION_ID]
 
 L2_df_updated[LAT_LON] = L2_df_updated[LAT_COLUMN].round(5).astype(str) + "_" + L2_df_updated[LON_COLUMN].round(LAT_LON_DECIMAL_PLACES).astype(str)

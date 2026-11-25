@@ -26,7 +26,7 @@ output_pattern_analysis_df/
 step_1_list_of_stations_and_venues/
 overall_data/
 venue_data/
-k_means/
+L2_*/
 sunplot_dfs/
 cluster_behavior_type/
 data/

@@ -1,20 +1,18 @@
-"""
-Author: Robin Steuteville
-Contact: Robin.Steuteville@nlr.gov
-Date: November 2026
-
-Take the L2 daily profile data created in
-step_2_daily_profile_creation/step_2_create_pattern_analysis_df.py, attach the
-per-station venue labels from step_1_create_list_of_venues_and_stations.py,
-split it by venue, and save it in a way that can be read into matlab for
-analysis.
-
-All-zero profile rows are filtered out upstream in
-step_2_create_pattern_analysis_df.py, so this script asserts that none are
-present and errors out if any are found. For each output, a cleaned feather
-(with metadata columns) and a header/index-less CSV of the time-bin matrix (for
-MATLAB) are written.
-"""
+# Script that takes the L2 daily profile data created in
+# step_2_daily_profile_creation/step_2_create_pattern_analysis_df.py, attaches
+# the per-station venue labels from step_1_create_list_of_venues_and_stations.py,
+# splits it by venue, and saves it in a way that can be read into MATLAB for
+# analysis.
+#
+# All-zero profile rows are filtered out upstream in
+# step_2_create_pattern_analysis_df.py, so this script asserts that none are
+# present and errors out if any are found. For each output, a cleaned feather
+# (with metadata columns) and a header/index-less CSV of the time-bin matrix
+# (for MATLAB) are written.
+#
+# Author: Robin Steuteville
+# Contact: Robin.Steuteville@nlr.gov
+# Date: November 2026
 
 #%%
 import gc

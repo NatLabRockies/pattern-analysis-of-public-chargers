@@ -1,9 +1,14 @@
-"""
-Constants shared by the Figure 7 scripts
-(step_4_create_pattern_df_with_cluster_info_all_venues.py and
-step_5_sunplot_matplotlib_wider_inner.py), defined here so they can be edited
-in one place.
-"""
+# Constants shared by the Figure 7 scripts
+# (step_4_create_pattern_df_with_cluster_info_all_venues.py,
+# step_5_sunplot_matplotlib_wider_inner.py, and utilities.py): the L2 venue
+# order and the random_number_seed / matlab_results_date read from
+# ../current_results_variables.txt, defined here so they can be edited in one
+# place.
+#
+# Author: Robin Steuteville
+# Contact: Robin.Steuteville@nlr.gov
+# Date: November 2026
+
 from pathlib import Path
 
 

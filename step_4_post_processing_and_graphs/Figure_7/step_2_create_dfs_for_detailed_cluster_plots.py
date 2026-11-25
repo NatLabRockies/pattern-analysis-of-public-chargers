@@ -1,8 +1,16 @@
-# script to create dfs with percentage of 0,1,2 for each L2 venue
+# Script to create, for each L2 venue, the per-cluster dataframes used for the
+# the Figure 7 sunplots: the percentage of profiles
+# that are 0 (not occupied), 1 (charging), and 2 (connected not charging) at
+# each 5-minute time, the cleaned cluster centers, cluster sizes, and the
+# percent size of each cluster. Clusters come from the MATLAB results in
+# step_3_pattern_analysis_using_matlab/step_2_pattern_analysis_using_matlab/,
+# and outputs are saved to
+# data/L2_<venue>/random_<seed>/<matlab_results_date>/.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
 # Date: November 2026
+
 #%%
 import os
 from datetime import date
@@ -14,9 +22,8 @@ import numpy as np
 ## User Inputs
 # L2 venues to run the script for
 L2_venues = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
-# random_number_seed, cluster_algorithm, matlab_results_date, and
-# profile_data_date are shared by every script in
-# step_4_post_processing_and_graphs/ -- edit them once in
+# random_number_seed, matlab_results_date, and profile_data_date are shared
+# by every script in step_4_post_processing_and_graphs/ -- edit them once in
 # ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
 _current_results = {}
@@ -25,7 +32,6 @@ for _line in _current_results_path.read_text().splitlines():
         _k, _v = _line.split("=", 1)
         _current_results[_k.strip()] = _v.strip()
 random_number_seed = int(_current_results["random_number_seed"])
-cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 profile_data_date = _current_results["profile_data_date"]
 # Date of the venue_data feather/csv files written by
@@ -48,19 +54,19 @@ STEP_3_DIR = SCRIPT_DIR.parents[1] / "step_3_pattern_analysis_using_matlab"
 VENUE_DATA_DIR = str(
     STEP_3_DIR / "step_1_prep_profile_data_for_matlab_pattern_analysis" / "venue_data" / data_date
 )
-CLUSTER_ALGORITHM_BY_VENUE_DIR = str(
-    STEP_3_DIR / "step_2_pattern_analysis_using_matlab" / cluster_algorithm / "by_venue"
+MATLAB_RESULTS_DIR = str(
+    STEP_3_DIR / "step_2_pattern_analysis_using_matlab"
 )
 
 # Output mirrors the MATLAB output structure, nested under a top-level `data/`
 # folder in this script's directory:
-#   data/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<results_date>/
-OUTPUT_ROOT = str(SCRIPT_DIR / "data" / cluster_algorithm)
+#   data/L2_<venue>/random_<seed>/<results_date>/
+OUTPUT_ROOT = str(SCRIPT_DIR / "data")
 
 
 def _get_output_dir(venue: str) -> str:
     path = (
-        OUTPUT_ROOT + "/by_venue/L2_" + venue
+        OUTPUT_ROOT + "/L2_" + venue
         + "/random_" + str(random_number_seed)
         + "/" + results_date
     )
@@ -71,7 +77,7 @@ def _get_output_dir(venue: str) -> str:
 
 def _matlab_results_dir(venue: str) -> str:
     return (
-        CLUSTER_ALGORITHM_BY_VENUE_DIR + "/L2_" + venue
+        MATLAB_RESULTS_DIR + "/L2_" + venue
         + "/random_" + str(random_number_seed)
         + "/" + matlab_results_date
     )

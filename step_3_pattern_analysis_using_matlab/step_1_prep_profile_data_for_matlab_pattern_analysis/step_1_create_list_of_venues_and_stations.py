@@ -1,4 +1,9 @@
-# Script to take sessions data and return a list of station ids and corresponding venue types
+# Script for creating a station_id -> venue type lookup from the cleaned L2
+# sessions data. EVW station_ids are first updated to
+# station_location_id + postal_code (matching step_2_daily_profile_creation/),
+# then stations with no venue, a venue outside the configured list, or more
+# than one venue are dropped. Output is written to
+# step_1_list_of_stations_and_venues/<today>/L2_station_id_and_venues.feather.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -35,7 +40,8 @@ L2_df = pd.read_feather(
     / f"L2_with_2023_combined_survival_{SESSIONS_DATA_DATE}.feather"
 )
 
-# need to update evw station_id before creating the df!!!
+# updating EVW station_id to station_location_id + postal_code so it matches
+# the station_ids used in the daily profile data
 def create_updated_station_id(row) -> str:
     if row['id'].startswith('EVW'):
         return str(row['station_location_id']) + '_' + str(row['postal_code'])

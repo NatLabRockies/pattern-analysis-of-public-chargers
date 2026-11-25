@@ -1,4 +1,9 @@
-# script for creating example patterns for each behavior type
+# Script for creating Figure 6: plots of three example daily profiles for each
+# L2 behavior type, using the dataframes written by
+# step_1_create_dfs_for_example_patterns.py. For each behavior type an
+# overlaid and a separated (one profile per row) plot are saved, along with
+# combined 2-column versions of both, to
+# plots/overall_plots/random_<seed>/<today>/.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -35,7 +40,7 @@ library(ggpubr)
 L2_behavior_types <- c("Sparse", "Always Connected", "Early Morning", "Extended Early Morning", "Morning", "All Day", "Evening", "Extended Evening", "Overnight")
 
 ## User Inputs
-# random_number_seed, cluster_algorithm, and matlab_results_date are shared by
+# random_number_seed and matlab_results_date are shared by
 # every script in step_4_post_processing_and_graphs/ -- they live in
 # ../current_results_variables.txt. Read them here so Python and R always
 # agree on which MATLAB run is being post-processed.
@@ -51,13 +56,11 @@ read_current_results_variables <- function() {
     }
     list(
         random_number_seed = parse_val("random_number_seed"),
-        cluster_algorithm = parse_val("cluster_algorithm"),
         matlab_results_date = parse_val("matlab_results_date")
     )
 }
 .current_results <- read_current_results_variables()
 random_number_seed <- .current_results$random_number_seed
-cluster_algorithm <- .current_results$cluster_algorithm
 # Date stamp of the folder that step_1_create_dfs_for_example_patterns.py wrote its
 # overall_data outputs into (mirrors `matlab_results_date` in that script).
 input_data_date <- .current_results$matlab_results_date
@@ -66,17 +69,17 @@ input_data_date <- .current_results$matlab_results_date
 results_date <- format(Sys.Date(), "%m_%d_%Y")
 
 # Input mirrors the Python script's OVERALL_DFS_DIR (relative to this script):
-#   data/<cluster_algorithm>/overall_data/random_<seed>/<input_data_date>/
+#   data/overall_data/random_<seed>/<input_data_date>/
 data_dir <- paste0(
-    "data/", cluster_algorithm, "/overall_data",
+    "data/overall_data",
     "/random_", random_number_seed,
     "/", input_data_date
 )
 
 # Plots go under a sibling `plots/` tree alongside `data/`:
-#   plots/<cluster_algorithm>/overall_plots/random_<seed>/<results_date>/
+#   plots/overall_plots/random_<seed>/<results_date>/
 plot_save_dir <- paste0(
-    "plots/", cluster_algorithm, "/overall_plots",
+    "plots/overall_plots",
     "/random_", random_number_seed,
     "/", results_date
 )

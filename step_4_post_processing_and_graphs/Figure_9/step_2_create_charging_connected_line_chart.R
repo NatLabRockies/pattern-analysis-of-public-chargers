@@ -1,7 +1,7 @@
-# Script for creating line charts showing the fraction of profiles that are
+# Script for creating Figure 9: line charts showing the fraction of profiles that are
 # Charging, Connected Not Charging, and Not Occupied at each 5-minute interval
 # across the 24-hour day (midnight to midnight), one subplot per venue ×
-# behavior-type combination.
+# behavior-type combination. The plot is saved to random_<seed>/<today>/.
 #
 # Weekday and Weekend are shown as solid and dashed lines respectively within
 # each subplot.
@@ -9,7 +9,7 @@
 # Workflow:
 #   1. Run step_1_calculate_charging_connected_hourly_fractions.py to produce the
 #      per-venue and overall CSV/feather files under data/.
-#   2. Source this script (or run via Rscript) to produce the JPEG output.
+#   2. Source this script (from RStudio) to produce the JPEG output.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -20,7 +20,7 @@ current_path <- getActiveDocumentContext()$path
 setwd(dirname(current_path))
 
 # ---- Shared configuration ----
-# random_number_seed, cluster_algorithm, and matlab_results_date are shared
+# random_number_seed and matlab_results_date are shared
 # by every script in step_4_post_processing_and_graphs/ -- they live in
 # ../current_results_variables.txt.
 read_current_results_variables <- function() {
@@ -35,13 +35,11 @@ read_current_results_variables <- function() {
   }
   list(
     random_number_seed = parse_val("random_number_seed"),
-    cluster_algorithm = parse_val("cluster_algorithm"),
     matlab_results_date = parse_val("matlab_results_date")
   )
 }
 .current_results <- read_current_results_variables()
 random_number_seed <- .current_results$random_number_seed
-cluster_algorithm <- .current_results$cluster_algorithm
 results_date <- .current_results$matlab_results_date
 
 # ---- Venue / behavior ordering ----
@@ -78,7 +76,7 @@ data_venue_levels <- venue_levels[venue_levels != "Overall"]
 
 # ---- Output directory ----
 DATE <- format(Sys.Date(), "%m_%d_%Y")
-output_dir <- file.path(cluster_algorithm, paste0("random_", random_number_seed), DATE)
+output_dir <- file.path(paste0("random_", random_number_seed), DATE)
 if (!file.exists(output_dir)) dir.create(output_dir, recursive = TRUE)
 
 library(tidyverse)
@@ -111,7 +109,7 @@ plot_theme <- function() {
 # ---- File-path helpers ----
 venue_data_path <- function(venue) {
   file.path(
-    "data", cluster_algorithm, "by_venue",
+    "data",
     paste0("L2_", venue),
     paste0("random_", random_number_seed),
     results_date,
@@ -121,7 +119,7 @@ venue_data_path <- function(venue) {
 
 overall_data_path <- function() {
   file.path(
-    "data", cluster_algorithm, "overall",
+    "data", "overall",
     "L2_overall_charging_connected_hourly_fractions.csv"
   )
 }

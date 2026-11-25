@@ -1,10 +1,15 @@
-# This script uses matplotlib's nested-pie API to create a sunburst plot
-# of L2 behavior types for each venue.
+# Script for creating Figure 7: a 3x3 grid of sunburst (nested-pie) plots, one
+# per L2 venue, showing the share of daily profiles in each behavior type
+# (inner ring) split into weekday and weekend (outer ring). Built with
+# matplotlib's nested-pie API, and saved to
+# plots/matplotlib_wider_inner/random_<seed>/<today>/<ordering>/.
 #
 # It reads the cached <venue>_sunplot_df.feather files under sunplot_dfs/,
 # building any missing ones (via _build_sunplot_df) from the outputs of
-# steps 1-4 in this folder. Existing caches are always reused, so delete
-# them after re-running steps 1-4 for the same matlab_results_date.
+# steps 1-4 in this folder. Building a cache also writes the per-venue
+# *_with_all_info_complete_patterns_df.feather used by Figures 5, 8, and 9.
+# Existing caches are always reused, so delete them after re-running steps 1-4
+# for the same matlab_results_date.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -27,7 +32,7 @@ plt.rcParams["font.sans-serif"] = ["Helvetica", "Arial", "DejaVu Sans"]
 # matplotlib draws hatch marks as stroked paths -- for the '.' hatch this
 # means each dot is a tiny filled circle whose visible diameter scales
 # with `hatch.linewidth`. The default (1.0) renders almost-invisible
-# pinpricks at our output resolution; bumping it to 3.0 gives the
+# pinpricks at our output resolution; bumping it to 4.0 gives the
 # weekend dot pattern enough visual weight to read clearly against the
 # light-tier wedge colors without obscuring the wedge fill underneath.
 plt.rcParams["hatch.linewidth"] = 4.0
@@ -39,9 +44,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from constants import L2_DF_ORDER  # noqa: E402
 from utilities import _load_behavior_types  # noqa: E402
 
-# random_number_seed, cluster_algorithm, matlab_results_date, and
-# profile_data_date are shared by every script in
-# step_4_post_processing_and_graphs/ -- edit them once in
+# random_number_seed, matlab_results_date, and profile_data_date are shared
+# by every script in step_4_post_processing_and_graphs/ -- edit them once in
 # ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
 _current_results = {}
@@ -50,7 +54,6 @@ for _line in _current_results_path.read_text().splitlines():
         _k, _v = _line.split("=", 1)
         _current_results[_k.strip()] = _v.strip()
 random_number_seed = int(_current_results["random_number_seed"])
-cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 profile_data_date = _current_results["profile_data_date"]
 
@@ -66,7 +69,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 # Cached sunplot dataframes (in this script's directory), keyed off
 # matlab_results_date. The per-venue *_with_all_info_complete_patterns_df
 # feathers written here are also read by Figures 5, 8, and 9.
-SUNPLOT_DFS_ROOT = SCRIPT_DIR / "sunplot_dfs" / cluster_algorithm / "by_venue"
+SUNPLOT_DFS_ROOT = SCRIPT_DIR / "sunplot_dfs"
 
 
 def _sunplot_df_dir(venue):
@@ -89,15 +92,15 @@ VENUE_DATA_DIR = (
     / DATA_DATE
 )
 
-# Steps 1, 2, and 4 in this folder all write to data/<cluster_algorithm>/by_venue/
+# Steps 1, 2, and 4 in this folder all write to data/L2_<venue>/
 # and stamp their outputs with matlab_results_date, so a single date locates
 # everything.
-DATA_BY_VENUE_ROOT = SCRIPT_DIR / "data" / cluster_algorithm / "by_venue"
+DATA_ROOT = SCRIPT_DIR / "data"
 
 
 def _detailed_cluster_data_dir(venue):
     return (
-        DATA_BY_VENUE_ROOT
+        DATA_ROOT
         / f"L2_{venue}"
         / f"random_{random_number_seed}"
         / matlab_results_date
@@ -106,7 +109,7 @@ def _detailed_cluster_data_dir(venue):
 
 def _day_type_data_dir(venue):
     return (
-        DATA_BY_VENUE_ROOT
+        DATA_ROOT
         / f"L2_{venue}"
         / f"random_{random_number_seed}"
         / matlab_results_date
@@ -117,7 +120,7 @@ def _example_patterns_data_dir(venue):
     # Per-venue "with cluster info" feathers produced by
     # step_4_create_pattern_df_with_cluster_info_all_venues.py.
     return (
-        DATA_BY_VENUE_ROOT
+        DATA_ROOT
         / f"L2_{venue}"
         / f"random_{random_number_seed}"
         / matlab_results_date
@@ -256,7 +259,6 @@ def _build_sunplot_df(venue, venue_behavior_types):
     percent_clusters_df = pd.read_feather(str(percent_clusters_path))
     percent_day_type_clusters_df = pd.read_feather(str(day_type_path))
 
-    # Vectorized replacement for the previous row-wise apply(calculate_percentages).
     # Identify the per-minute occupancy columns once (their names are numeric strings),
     # then count 0/1/2 occurrences across all rows in NumPy.
     numeric_cols = [c for c in overall_pattern_df.columns if is_convertible_to_float(c)]
@@ -349,7 +351,7 @@ def _build_sunplot_df(venue, venue_behavior_types):
 UNIFORM_ORDERING = True
 
 # Output directory for the plots.
-PLOTS_ROOT = SCRIPT_DIR / "plots" / cluster_algorithm / "matplotlib_wider_inner"
+PLOTS_ROOT = SCRIPT_DIR / "plots" / "matplotlib_wider_inner"
 
 
 def _output_dir(uniform_ordering):
@@ -421,43 +423,15 @@ OUTER_MIN_FONT_SIZE = 5
 OUTER_MAX_FONT_SIZE = OUTER_FONT_SIZE
 
 # Where the OUTER-radial edge of each inner-ring label should sit, as a
-# fraction of INNER_RADIUS. Labels are anchored by their outer edge (not
-# their center) so every label hugs the rim regardless of its size or its
-# slice's angular span -- otherwise a smaller (shrunk) label visually
-# floats toward the center of the slice while a larger label, anchored at
-# the same center radius, extends further outward and appears "closer to
-# the rim". Lower this value to push labels further inward (e.g. 0.90),
-# raise it (e.g. 0.98) to nudge them right up against the rim.
-#
-# Tangential labels (wide wedges) and radial labels (narrow wedges) get
-# different values: radial labels live in much narrower wedges so their
-# fitted size ends up small relative to the radial budget, and they need
-# to be pushed almost all the way to the rim to read as "hugging the
-# outer edge". Tangential labels in wider wedges naturally fill more of
-# the radial budget and look better with a bit of breathing room from the
-# rim.
+# fraction of INNER_RADIUS.
 INNER_LABEL_OUTER_EDGE_FRAC_TANGENTIAL = 0.85
 # Capped at 1.0 (the inner-ring rim) so the label cannot spill into the
-# outer ring. Going past 1.0 lets the trailing glyphs of small-wedge
-# radial labels (e.g. Business "Evening 5%", Retail "Evening 8%")
-# collide with the outer ring's own radial percentage labels (e.g.
-# "76%", "79%"), since on those small wedges the outer ring's
-# weekday/weekend labels are also radial and live at r ~ 1.03-1.27.
+# outer ring.
 INNER_LABEL_OUTER_EDGE_FRAC_RADIAL = 1.00
 
 # Outward radial shift (in data coords) applied to radial inner-ring
 # labels AFTER positioning so the visible glyph ink sits right at the
-# rim. matplotlib's `get_window_extent` returns the full typographic
-# bbox -- which includes the font's left/right side-bearings plus a
-# little advance-width padding after the last glyph -- so placing the
-# bbox right edge exactly at r=INNER_RADIUS leaves the actual visible
-# ink ending ~3-4% inside the rim. Shifting the anchor outward by a
-# fraction of the inner radius closes that gap without letting the
-# colored ink itself extend past the rim into the outer ring's fill.
-# This is applied as a fixed data-coord offset (not a fraction of bbox
-# width), so it costs the same number of pixels regardless of label
-# length -- exactly matching the side-bearing geometry, which doesn't
-# scale with string length.
+# rim.
 INNER_RADIAL_LABEL_RIM_PADDING_COMPENSATION = 0.035
 
 
@@ -604,33 +578,10 @@ def _label_orientation(angle_deg, span_deg):
 # little padding inside the wedge so glyphs don't kiss the wedge edges.
 LABEL_FIT_SAFETY_MARGIN = 0.88
 # A more generous margin used specifically for inner-ring tangential
-# labels. The default 0.88 is conservative enough that medium-span
-# tangential labels (e.g. Hotel "Early Morning" at ~97 deg) end up
-# shrunk noticeably even when there's near-full chord available. Raising
-# this lets those labels keep more of their starting font size; the
-# safety margin still prevents glyphs from kissing the wedge boundary.
+# labels.
 INNER_TANGENTIAL_LABEL_FIT_SAFETY_MARGIN = 0.97
 # Per-orientation margin for inner-ring RADIAL labels (e.g. Leisure
-# "Evening"). DELIBERATELY > 1.0: for radial labels the binding
-# constraint is the bbox HEIGHT against the wedge half-width at the
-# bbox's inner-radial edge. matplotlib's get_window_extent returns the
-# typographic line bbox -- font_size * line_height_ratio (~1.2 em),
-# which includes leading and ascender/descender padding even when the
-# label has no descenders. Our inner-ring labels ("Evening", "12%",
-# "Morning", ...) are all cap-height + digits with no descenders, so
-# the visible ink height is roughly cap-height ~0.72 em, only ~60% of
-# the reported bbox height. Setting this margin above 1 lets the bbox
-# extend a bit past the geometric wedge edge so the actual GLYPHS sit
-# inside the wedge rather than being shrunk to fit the padded bbox.
-# (For tangential text the binding dim is bbox WIDTH along the baseline
-# -- much closer to actual ink width -- so no such inflation is needed.)
-#
-# The theoretical "ink just touches the wedge edge" value is
-# line_height / cap_height ~ 1.20 / 0.72 ~ 1.67 for Helvetica. We use
-# 1.60 to leave a sliver of breathing room between glyphs and wedge
-# boundary while still letting radial labels grow close to their
-# geometric maximum (set by `bbox_width ~ r_outer`, i.e. the radial
-# length of the text approaching the radius itself).
+# "Evening").
 INNER_RADIAL_LABEL_FIT_SAFETY_MARGIN = 1.60
 
 
@@ -889,7 +840,7 @@ def _draw_nested_pie(ax, inner_rows, outer_rows,
     outer_colors = [row["color"] for row in outer_rows]
 
     # --- inner ring -----------------------------------------------------
-    # startangle=180 places the leading edge of the first (largest) slice at
+    # startangle=180 places the leading edge of the first slice at
     # 9 o'clock; counterclock=False then sweeps subsequent slices clockwise
     # from there (over the top, down the right, and back around).
     inner_wedges, _ = ax.pie(
@@ -938,7 +889,7 @@ def _draw_nested_pie(ax, inner_rows, outer_rows,
     # inner ring radius (separate fractions for tangential vs radial text
     # -- see the constants for why). Anchoring by the outer edge (rather
     # than centering at a fixed radius) keeps every label hugging the rim
-    # regardless of font size. Skip labels for very thin wedges (<3%) so
+    # regardless of font size. Skip labels for very thin wedges (<0.5%) so
     # they don't collide with neighbors.
     for wedge, row in zip(inner_wedges, inner_rows):
         angle = (wedge.theta1 + wedge.theta2) / 2.0
@@ -1007,13 +958,6 @@ def _draw_nested_pie(ax, inner_rows, outer_rows,
         y = outer_inside_radius * np.sin(np.deg2rad(angle))
         # Start at the upper font size; the shrink loop below will pull
         # back only as far as actually needed for the wedge geometry.
-        # Previously we pre-scaled `fs` with `_font_size_for_span`, which
-        # linearly mapped span in [12, 120] deg onto [OUTER_MIN_FONT_SIZE,
-        # outer_font_size]. That seeded medium-span wedges (e.g. 60 deg)
-        # at ~12 pt even when they had room for the full 20 pt, and
-        # since `_shrink_text_to_fit` only shrinks, the labels never
-        # recovered. Now every label starts at max and the fit loop
-        # decides when (if ever) to shrink.
         fs = outer_font_size
         rot, is_outer_radial = _label_orientation(angle, span)
         text_obj = ax.text(

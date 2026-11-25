@@ -1,19 +1,21 @@
-"""
-Read in the overall L2 profile dataframe produced by
-step_3_pattern_analysis_using_matlab/step_1_prep_profile_data_for_matlab_pattern_analysis/step_2_clean_and_create_data_for_matlab.py
-(under overall_data/<profile_data_date>), merge in the per-station state
-information from the cleaned session dfs, and generate yearly and state-wise
-counts (profile counts and unique station-ID counts) for the L2 data used in
-the paper.
-
-Only the results actually used in the paper are written:
-    - years 2019-2024 only
-    - stations whose venue type is known and is not "Private Housing"
-
-Output csvs are written to data/<profile_data_date>/ and are read by
-step_2_plot_charging_profiles_by_state.py and
-../Figure_3/bar_chart_profiles_by_year.R.
-"""
+# Script that reads in the overall L2 profile dataframe produced by
+# step_3_pattern_analysis_using_matlab/step_1_prep_profile_data_for_matlab_pattern_analysis/step_2_clean_and_create_data_for_matlab.py
+# (under overall_data/<profile_data_date>), merges in the per-station state
+# information from the cleaned session dfs, and generates yearly and state-wise
+# counts (profile counts and unique station-ID counts) for the L2 data used in
+# the paper.
+#
+# Only the results actually used in the paper are written:
+#     - years 2019-2024 only
+#     - stations whose venue type is known and is not "Private Housing"
+#
+# Output csvs are written to data/<profile_data_date>/ and are read by
+# step_2_plot_charging_profiles_by_state.py and
+# ../Figure_3/bar_chart_profiles_by_year.R.
+#
+# Author: Robin Steuteville
+# Contact: Robin.Steuteville@nlr.gov
+# Date: November 2026
 
 #%%
 from pathlib import Path

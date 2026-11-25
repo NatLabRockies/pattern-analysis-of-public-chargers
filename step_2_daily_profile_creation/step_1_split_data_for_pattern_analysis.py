@@ -1,8 +1,14 @@
-### Script for breaking multi-day sessions into daily sessions
-###
-### Author: Robin Steuteville
-### Contact: Robin.Steuteville@nlr.gov
-### Date: November 2026
+# Script for prepping the cleaned L2 sessions data from
+# step_1_additional_session_data_cleaning/ for pattern analysis. Restricts
+# sessions to the configured year range, drops sessions without charging
+# minutes, builds a universal port_id and updated station_id, and splits
+# sessions that span midnight into separate daily sessions. Processing is done
+# one year at a time; per-year feathers are then merged into combined pre-split
+# and post-split feathers under output_split_session_data/<today>/.
+#
+# Author: Robin Steuteville
+# Contact: Robin.Steuteville@nlr.gov
+# Date: November 2026
 
 #%%
 import warnings
@@ -278,13 +284,7 @@ if __name__ == "__main__":
     os.makedirs(BASIC_OUTPUT_DIR, exist_ok=True)
     OUTPUT_DIR = BASIC_OUTPUT_DIR + DATE + "/"
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    # use a much smaller L2 dataset if Test set to True
-    TEST = False
-    TEST_FILE_NAME_ADD_ON = ""
-    if TEST:
-        TEST_FILE_NAME_ADD_ON = "test_"
     TIMEFRAME_TAG = f"{YEAR_RANGE_START}_through_{YEAR_RANGE_END}"
-    L2_OUTPUT_FILE = "L2_pattern_analysis_df_" + TIMEFRAME_TAG + "_" + TEST_FILE_NAME_ADD_ON + DATE
 
     # loading initial dataframe
     # Datasets produced by step_1_additional_session_data_cleaning/.
@@ -295,8 +295,6 @@ if __name__ == "__main__":
     # Restrict to the configured year range (inclusive).
     L2_df = L2_df[(L2_df[YEAR_COLUMN] >= YEAR_RANGE_START) & (L2_df[YEAR_COLUMN] <= YEAR_RANGE_END)]
     print(f"Filtered to years {YEAR_RANGE_START}-{YEAR_RANGE_END} -- L2 rows: {len(L2_df)}")
-    if TEST:
-        L2_df = L2_df.sample(n=20000, random_state = 3)
 
     #%%
     # getting rid of sessions that don't have charging minutes and creating a
@@ -342,7 +340,7 @@ if __name__ == "__main__":
             pre_split_path = os.path.join(
                 BY_YEAR_DIR,
                 f"{df_name}_prepped_for_pattern_analysis_df_pre_session_split_"
-                f"{yr}_{TEST_FILE_NAME_ADD_ON}{DATE}.feather",
+                f"{yr}_{DATE}.feather",
             )
             df.reset_index(drop=True).to_feather(pre_split_path)
             per_dataset_year_files[df_name]["pre_split"].append(pre_split_path)
@@ -355,7 +353,7 @@ if __name__ == "__main__":
             post_split_path = os.path.join(
                 BY_YEAR_DIR,
                 f"{df_name}_prepped_for_pattern_analysis_df_post_session_split_"
-                f"{yr}_{TEST_FILE_NAME_ADD_ON}{DATE}.feather",
+                f"{yr}_{DATE}.feather",
             )
             df.reset_index(drop=True).to_feather(post_split_path)
             per_dataset_year_files[df_name]["post_split"].append(post_split_path)
@@ -397,12 +395,12 @@ if __name__ == "__main__":
         pre_out = os.path.join(
             OUTPUT_DIR,
             f"{df_name}_prepped_for_pattern_analysis_df_pre_session_split_"
-            f"{TIMEFRAME_TAG}_{TEST_FILE_NAME_ADD_ON}{DATE}.feather",
+            f"{TIMEFRAME_TAG}_{DATE}.feather",
         )
         post_out = os.path.join(
             OUTPUT_DIR,
             f"{df_name}_prepped_for_pattern_analysis_df_post_session_split_"
-            f"{TIMEFRAME_TAG}_{TEST_FILE_NAME_ADD_ON}{DATE}.feather",
+            f"{TIMEFRAME_TAG}_{DATE}.feather",
         )
         print(f"Merging per-year files for {df_name} (pre-split)...")
         _merge_year_feathers(per_dataset_year_files[df_name]["pre_split"], pre_out)

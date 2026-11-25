@@ -1,6 +1,6 @@
 # Script to compute bootstrap confidence intervals and 25th/75th percentiles
 # for the average Charging / Connected-Not-Charging / Not-Occupied values
-# used by step_2_create_charging_connected_bar_chart.R.
+# used by step_2_create_charging_connected_bar_chart.R (Figure 8).
 #
 # For every (venue, behavior_type, day_type) cell shown in the bar chart:
 #   - Bootstrap CIs: resample per-profile rows with replacement and recompute
@@ -10,18 +10,20 @@
 #     values, stored as fractions (0-1) for the quartile overlay plot.
 #
 # Input feathers come from:
-#   ../Figure_7/sunplot_dfs/<cluster_algorithm>/by_venue/L2_<venue>/
+#   ../Figure_7/sunplot_dfs/L2_<venue>/
 #       random_<seed>/<matlab_results_date>/L2_<venue>_with_all_info_complete_patterns_df.feather
 #
-# Output mirrors the per-venue layout of
-# ../Figure_7/step_2_create_dfs_for_detailed_cluster_plots.py:
-#   data/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<matlab_results_date>/
+# Outputs (CI and q25 / q75 columns in the same files), mirroring the per-venue
+# layout of ../Figure_7/step_2_create_dfs_for_detailed_cluster_plots.py:
+#   data/L2_<venue>/random_<seed>/<matlab_results_date>/
 #       L2_<venue>_charging_connected_bootstrap_cis.{feather,csv}
-# (the same files now also contain q25 / q75 columns)
+#   data/overall/
+#       L2_overall_charging_connected_bootstrap_cis.{feather,csv}
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
 # Date: November 2026
+
 # %%
 from pathlib import Path
 
@@ -41,7 +43,7 @@ CI_HIGH_PERCENTILE = 97.5
 # produce identical CIs.
 BOOTSTRAP_SEED = 12345
 
-# random_number_seed, cluster_algorithm, and matlab_results_date are shared
+# random_number_seed and matlab_results_date are shared
 # by every script in step_4_post_processing_and_graphs/ -- edit them once in
 # ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
@@ -51,7 +53,6 @@ for _line in _current_results_path.read_text().splitlines():
         _k, _v = _line.split("=", 1)
         _current_results[_k.strip()] = _v.strip()
 random_number_seed = int(_current_results["random_number_seed"])
-cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 
 # Inputs come from the per-venue feather written by
@@ -61,13 +62,11 @@ SUNPLOT_DFS_ROOT = (
     Path(__file__).resolve().parents[1]
     / "Figure_7"
     / "sunplot_dfs"
-    / cluster_algorithm
-    / "by_venue"
 )
 
 # Outputs nest under this script's directory in the same shape as
 # ../Figure_7/data/.
-OUTPUT_ROOT = Path(__file__).resolve().parent / "data" / cluster_algorithm / "by_venue"
+OUTPUT_ROOT = Path(__file__).resolve().parent / "data"
 
 # Status labels used by the R script's label_to_status helper.
 # percent_0 -> "NO" (Not Occupied), percent_1 -> "CH" (Charging),
@@ -196,7 +195,7 @@ def compute_cross_venue_stats(venues: list[str]) -> pd.DataFrame | None:
     Pools all venues' per-profile feathers by (behavior_type, day_type) to
     produce 'venue = Overall' rows for every behavior type, plus an
     'Overall/Overall' cell (all behaviors and venues pooled).
-    Output is saved to data/<cluster_algorithm>/overall/.
+    Output is saved to data/overall/.
     """
     dfs = []
     for venue in venues:
@@ -280,7 +279,7 @@ def compute_cross_venue_stats(venues: list[str]) -> pd.DataFrame | None:
             })
 
     out_df = pd.DataFrame(rows)
-    out_dir = OUTPUT_ROOT.parent / "overall"
+    out_dir = OUTPUT_ROOT / "overall"
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = "L2_overall_charging_connected_bootstrap_cis"
     out_df.to_feather(str(out_dir / f"{stem}.feather"))

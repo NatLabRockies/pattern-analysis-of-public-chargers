@@ -1,6 +1,8 @@
-# Script for creating a visual with box-and-whisker plots (subplot per venue,
+# Script for creating Figure 5: box-and-whisker plots (subplot per venue,
 # three boxes per subplot: Charging, Connected Not Charging, Not Occupied)
-# showing the per-station-day distributions across all station-days.
+# showing the per-station-day distributions of hours per day in each state
+# across all station-days. The plot is saved to
+# random_<seed>/<today>/L2_station_day_box_plots_by_venue_<day_type>.jpeg.
 #
 # Input CSV comes from step_1_calculate_charging_connected_time_distributions.py.
 #
@@ -17,7 +19,7 @@ setwd(dirname(current_path))
 # across all station-days); "Weekday" or "Weekend" render the split versions.
 day_type_to_plot <- "All"
 
-# random_number_seed, cluster_algorithm, and matlab_results_date are shared
+# random_number_seed and matlab_results_date are shared
 # by every script in step_4_post_processing_and_graphs/ -- they live in
 # ../current_results_variables.txt.
 read_current_results_variables <- function() {
@@ -32,13 +34,11 @@ read_current_results_variables <- function() {
     }
     list(
         random_number_seed = parse_val("random_number_seed"),
-        cluster_algorithm = parse_val("cluster_algorithm"),
         matlab_results_date = parse_val("matlab_results_date")
     )
 }
 .current_results <- read_current_results_variables()
 random_number_seed <- .current_results$random_number_seed
-cluster_algorithm <- .current_results$cluster_algorithm
 results_date <- .current_results$matlab_results_date
 
 # Expected venue ordering. "Overall" is added at the end so the last panel
@@ -71,7 +71,7 @@ color_values <- c(
 
 # save directory (mirrors output dirs of the other step_4 figure scripts)
 DATE <- format(Sys.Date(), "%m_%d_%Y")
-output_dir <- file.path(cluster_algorithm, paste0("random_", random_number_seed), DATE)
+output_dir <- file.path(paste0("random_", random_number_seed), DATE)
 if (!(file.exists(output_dir))) {
     dir.create(file.path(output_dir), recursive = TRUE)
 }
@@ -83,7 +83,6 @@ library(tidyverse)
 # ---------
 input_csv <- file.path(
     "data",
-    cluster_algorithm,
     paste0("random_", random_number_seed),
     results_date,
     "L2_station_day_box_stats.csv"

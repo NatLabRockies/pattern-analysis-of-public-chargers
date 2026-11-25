@@ -1,10 +1,10 @@
-"""
-@Author: Robin Steuteville
-Objective: Utilities for additional pattern analysis cleaning of sessions data
-    (prior to reorganizing for pattern analysis)
-Date: November 2026
-Contact: Robin.Steuteville@nlr.gov
-"""
+# Constants and helper functions used by pre_pattern_analysis_session_data_cleaning.py
+# for the additional cleaning of sessions data prior to reorganizing it for
+# pattern analysis.
+#
+# Author: Robin Steuteville
+# Contact: Robin.Steuteville@nlr.gov
+# Date: November 2026
 
 import os
 import datetime as dt

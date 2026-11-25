@@ -1,10 +1,15 @@
-### Script for creating L2 pattern analysis dataframes from the
-### cleaned AFDC and EVW charging sessions data
-###
-### Author: Robin Steuteville
-### Contact: Robin.Steuteville@nlr.gov
-### Date: November 2026
- 
+# Script for creating the L2 pattern analysis (daily profile) dataframe from the
+# split daily sessions produced by step_1_split_data_for_pattern_analysis.py.
+# Sessions are packed onto ports for each station/date, and each port-day is
+# turned into a 288-bin (5-minute) profile where 0 = not occupied,
+# 1 = charging, and 2 = connected not charging. Station/dates with overlapping
+# sessions on a port, or more concurrent sessions than ports, are dropped.
+# Outputs are written to output_pattern_analysis_df/<today>/.
+#
+# Author: Robin Steuteville
+# Contact: Robin.Steuteville@nlr.gov
+# Date: November 2026
+
 #%%
 import warnings
 warnings.simplefilter(action='ignore', category=FutureWarning)
@@ -140,8 +145,7 @@ def create_pattern_analysis_df(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataF
         tuple[pd.DataFrame, pd.DataFrame]
     """
     # Sort once globally by start_time so every per-group view is already in
-    # chronological order. Then group by station/date in a single pass --
-    # avoids the previous O(N) boolean scan per unique (station, date) combo.
+    # chronological order. Then group by station/date in a single pass.
     df_sorted = df.sort_values([STATION_ID_COLUMN, START_DATE_COLUMN, START_TIME_COLUMN], kind='mergesort')
 
     # ------------------------------------------------------------------
@@ -316,11 +320,6 @@ if __name__ == "__main__":
     os.makedirs(BASIC_OUTPUT_DIR, exist_ok=True)
     OUTPUT_DIR = BASIC_OUTPUT_DIR + DATE + "/"
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    # use a much smaller L2 dataset if Test set to True
-    TEST = False
-    TEST_FILE_NAME_ADD_ON = ""
-    if TEST:
-        TEST_FILE_NAME_ADD_ON = "test_"
 
     # loading initial dataframes
     session_dfs = {}
@@ -353,32 +352,25 @@ if __name__ == "__main__":
         # carry the same year range / tag (e.g. "2019_through_2023").
         basename = os.path.basename(input_path)
         tag_match = re.match(
-            rf"{df_name}_prepped_for_pattern_analysis_df_post_session_split_(.+?)_(?:test_)?\d{{2}}_\d{{2}}_\d{{4}}\.feather$",
+            rf"{df_name}_prepped_for_pattern_analysis_df_post_session_split_(.+?)_\d{{2}}_\d{{2}}_\d{{4}}\.feather$",
             basename,
         )
         parsed_tag = tag_match.group(1) if tag_match else "local"
         if TIMEFRAME_TAG is None:
             TIMEFRAME_TAG = parsed_tag
 
-    if TEST:
-        for df_name in session_dfs:
-            session_dfs[df_name] = session_dfs[df_name].sample(n=20000, random_state=3)
-
     #%%
-    # getting rid of sessions that don't have charging minutes and creating a
-    # port_id column  
-    # creating start_time, end_time, and end_charging_time columns that are in float
-    # form (0-24.0) in order to easily work with them  
-    # splitting up rows that are over multiple days (i.e., include 12am)
+    # creating the daily profile (pattern analysis) df for each dataset and
+    # saving it alongside the sessions that were dropped during creation
     for df_name in list(session_dfs):
         sessions_df = session_dfs.pop(df_name)
-        output_file = df_name + "_pattern_analysis_df_" + TIMEFRAME_TAG + "_" + TEST_FILE_NAME_ADD_ON + DATE
+        output_file = df_name + "_pattern_analysis_df_" + TIMEFRAME_TAG + "_" + DATE
         pattern_analysis_df, dropped_sessions_df = create_pattern_analysis_df(sessions_df)
         del sessions_df
         gc.collect()
         print(f"{df_name} pattern analysis dataset created!")
         pattern_analysis_df.to_feather(OUTPUT_DIR + output_file + '.feather')
-        dropped_sessions_df.to_feather(OUTPUT_DIR + 'dropped_sessions_' + df_name + '_' + TIMEFRAME_TAG + "_" + TEST_FILE_NAME_ADD_ON + DATE + '.feather')
+        dropped_sessions_df.to_feather(OUTPUT_DIR + 'dropped_sessions_' + df_name + '_' + TIMEFRAME_TAG + "_" + DATE + '.feather')
         del dropped_sessions_df
         del pattern_analysis_df
         gc.collect()
