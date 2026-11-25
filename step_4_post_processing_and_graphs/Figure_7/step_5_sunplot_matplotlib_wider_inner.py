@@ -1,4 +1,5 @@
 # This script uses matplotlib's nested-pie API to create a sunburst plot
+# of L2 behavior types for each venue.
 #
 # It reads the cached <venue>_sunplot_df.feather files under sunplot_dfs/,
 # building any missing ones (via _build_sunplot_df) from the outputs of
@@ -19,8 +20,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 
-# Use Helvetica everywhere in this script, matching the plotly version. Set
-# both `font.family` and `font.sans-serif` so any text element that falls
+# Use Helvetica everywhere in this script. Set both `font.family` and `font.sans-serif` so any text element that falls
 # back to the rcParam font (titles, axis labels, etc.) also gets Helvetica.
 plt.rcParams["font.family"] = "Helvetica"
 plt.rcParams["font.sans-serif"] = ["Helvetica", "Arial", "DejaVu Sans"]
@@ -32,16 +32,17 @@ plt.rcParams["font.sans-serif"] = ["Helvetica", "Arial", "DejaVu Sans"]
 # light-tier wedge colors without obscuring the wedge fill underneath.
 plt.rcParams["hatch.linewidth"] = 4.0
 
-# Make step_4_post_processing_and_graphs/ importable so we can reuse the
-# shared constants and behavior-type loader.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# Make the sibling constants/utilities modules in Figure_7/ importable
+# regardless of the current working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from constants import L2_DF_ORDER, DC_DF_ORDER  # noqa: E402
+from constants import L2_DF_ORDER  # noqa: E402
 from utilities import _load_behavior_types  # noqa: E402
 
-# random_number_seed and matlab_results_date are shared by every plotting
-# script in graphs_for_paper_may_2026 -- edit them once in
-# current_results_variables.txt and they will propagate everywhere.
+# random_number_seed, cluster_algorithm, matlab_results_date, and
+# profile_data_date are shared by every script in
+# step_4_post_processing_and_graphs/ -- edit them once in
+# ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
 _current_results = {}
 for _line in _current_results_path.read_text().splitlines():
@@ -60,15 +61,18 @@ WEEKEND = "Weekend"
 DATE = dt.datetime.today().strftime("%m_%d_%Y")
 DATA_DATE = profile_data_date
 
-# Cached sunplot dataframes (relative to this script's directory), keyed off
-# matlab_results_date.
-SUNPLOT_DFS_ROOT = "sunplot_dfs/" + cluster_algorithm + "/by_venue"
+SCRIPT_DIR = Path(__file__).resolve().parent
+
+# Cached sunplot dataframes (in this script's directory), keyed off
+# matlab_results_date. The per-venue *_with_all_info_complete_patterns_df
+# feathers written here are also read by Figures 5, 8, and 9.
+SUNPLOT_DFS_ROOT = SCRIPT_DIR / "sunplot_dfs" / cluster_algorithm / "by_venue"
 
 
-def _sunplot_df_dir(l2_or_dc, venue):
+def _sunplot_df_dir(venue):
     path = (
         Path(SUNPLOT_DFS_ROOT)
-        / f"{l2_or_dc}_{venue}"
+        / f"L2_{venue}"
         / f"random_{random_number_seed}"
         / matlab_results_date
     )
@@ -78,40 +82,43 @@ def _sunplot_df_dir(l2_or_dc, venue):
 
 # Step 3 venue_data feathers (per-venue cleaned profiles).
 VENUE_DATA_DIR = (
-    Path(__file__).resolve().parents[3]
+    SCRIPT_DIR.parents[1]
     / "step_3_pattern_analysis_using_matlab"
-    / "pattern_analysis_results"
     / "step_1_prep_profile_data_for_matlab_pattern_analysis"
     / "venue_data"
     / DATA_DATE
 )
 
-# All three scripts that produce these feathers stamp their outputs with
-# matlab_results_date, so a single date locates everything.
-def _detailed_cluster_data_dir(l2_or_dc, venue):
+# Steps 1, 2, and 4 in this folder all write to data/<cluster_algorithm>/by_venue/
+# and stamp their outputs with matlab_results_date, so a single date locates
+# everything.
+DATA_BY_VENUE_ROOT = SCRIPT_DIR / "data" / cluster_algorithm / "by_venue"
+
+
+def _detailed_cluster_data_dir(venue):
     return (
-        Path("../detailed_cluster_plots/data/" + cluster_algorithm + "/by_venue")
-        / f"{l2_or_dc}_{venue}"
+        DATA_BY_VENUE_ROOT
+        / f"L2_{venue}"
         / f"random_{random_number_seed}"
         / matlab_results_date
     )
 
 
-def _day_type_data_dir(l2_or_dc, venue):
+def _day_type_data_dir(venue):
     return (
-        Path("data/" + cluster_algorithm + "/by_venue")
-        / f"{l2_or_dc}_{venue}"
+        DATA_BY_VENUE_ROOT
+        / f"L2_{venue}"
         / f"random_{random_number_seed}"
         / matlab_results_date
     )
 
 
-def _example_patterns_data_dir(l2_or_dc, venue):
-    # Per-venue "with cluster info" feathers are now produced locally by
+def _example_patterns_data_dir(venue):
+    # Per-venue "with cluster info" feathers produced by
     # step_4_create_pattern_df_with_cluster_info_all_venues.py.
     return (
-        Path("data/" + cluster_algorithm + "/by_venue")
-        / f"{l2_or_dc}_{venue}"
+        DATA_BY_VENUE_ROOT
+        / f"L2_{venue}"
         / f"random_{random_number_seed}"
         / matlab_results_date
     )
@@ -120,14 +127,13 @@ def _example_patterns_data_dir(l2_or_dc, venue):
 
 # Per-venue cluster -> behavior type tables written by
 # step_3_calculate_cluster_behavior_types.py.
-L2_VENUE_DFS = [_load_behavior_types("L2", venue) for venue in L2_DF_ORDER]
-DC_VENUE_DFS = [_load_behavior_types("DC", venue) for venue in DC_DF_ORDER]
+L2_VENUE_DFS = [_load_behavior_types(venue) for venue in L2_DF_ORDER]
 
 # Each L2 behavior type has three brightness tiers used for the three rings
 # of the sunburst plot (outer to inner): base, lighter, even lighter. The
 # 7 base hues follow rainbow order (red -> orange -> yellow -> green ->
 # blue -> indigo -> violet) and the dictionary is ordered to match the
-# legend order in LEGEND_BEHAVIOR_TYPES_BY_CHARGER, so the legend reads as
+# legend order in LEGEND_BEHAVIOR_TYPES, so the legend reads as
 # a rainbow gradient top to bottom. The "Extended" variants share the same
 # hue as their non-extended sibling (Early Morning / Extended Early
 # Morning both red; Evening / Extended Evening both green) so the
@@ -143,6 +149,8 @@ L2_COLORS = {
     "Overnight":              '#1982c4',  # blue
     "Always Connected":       '#9d4edd',  # bright violet
     "Sparse":                 '#a487c0',  # muted dusty purple
+    # gray, so clusters that matched no behavior type are visually obvious
+    "Unclassified":           '#999999',
 }
 L2_LIGHTER_COLORS = {
     "Early Morning":          '#ff9396',
@@ -154,6 +162,7 @@ L2_LIGHTER_COLORS = {
     "Overnight":              '#69aed9',
     "Always Connected":       '#c084e8',
     "Sparse":                 '#c2b0d4',
+    "Unclassified":           '#bbbbbb',
 }
 L2_EVEN_LIGHTER_COLORS = {
     "Early Morning":          '#ffc5c7',
@@ -165,28 +174,11 @@ L2_EVEN_LIGHTER_COLORS = {
     "Overnight":              '#afd3ea',
     "Always Connected":       '#dfc1f3',
     "Sparse":                 '#dbd1e6',
+    "Unclassified":           '#dddddd',
 }
-# DC behavior types use a separate, distinguishable palette. "Unclassified"
-# is rendered in gray so it is visually obvious that those clusters did not
-# match any of the defined DC behavior types.
-DC_COLORS = {
-    "Low-frequency Sparse": '#6a4c93',
-    "High-frequency Sparse": '#ff595e',
-    "Unclassified": '#999999',
-}
-DC_LIGHTER_COLORS = {
-    "Low-frequency Sparse": '#8c6aa8',
-    "High-frequency Sparse": '#ff7a7e',
-    "Unclassified": '#bbbbbb',
-}
-DC_EVEN_LIGHTER_COLORS = {
-    "Low-frequency Sparse": '#b89cc4',
-    "High-frequency Sparse": '#ff9aa0',
-    "Unclassified": '#dddddd',
-}
-COLORS_DICTIONARY = {**L2_COLORS, **DC_COLORS}
-LIGHTER_COLORS_DICTIONARY = {**L2_LIGHTER_COLORS, **DC_LIGHTER_COLORS}
-EVEN_LIGHTER_COLORS_DICTIONARY = {**L2_EVEN_LIGHTER_COLORS, **DC_EVEN_LIGHTER_COLORS}
+COLORS_DICTIONARY = L2_COLORS
+LIGHTER_COLORS_DICTIONARY = L2_LIGHTER_COLORS
+EVEN_LIGHTER_COLORS_DICTIONARY = L2_EVEN_LIGHTER_COLORS
 
 # Pretty subplot titles for each venue identifier.
 VENUE_TITLE_LABELS = {
@@ -201,22 +193,19 @@ VENUE_TITLE_LABELS = {
     "Travel": "Travel",
 }
 
-# Behavior-type legend ordering per charger type. Anything that shows up in
-# the actual data but is missing here will simply be skipped from the legend.
-LEGEND_BEHAVIOR_TYPES_BY_CHARGER = {
-    "L2": [
-        "Early Morning",
-        "Extended Early Morning",
-        "Morning",
-        "All Day",
-        "Evening",
-        "Extended Evening",
-        "Overnight",
-        "Always Connected",
-        "Sparse",
-    ],
-    "DC": ["Low-frequency Sparse", "High-frequency Sparse", "Unclassified"],
-}
+# Behavior-type legend ordering. Anything that shows up in the actual data
+# but is missing here will simply be skipped from the legend.
+LEGEND_BEHAVIOR_TYPES = [
+    "Early Morning",
+    "Extended Early Morning",
+    "Morning",
+    "All Day",
+    "Evening",
+    "Extended Evening",
+    "Overnight",
+    "Always Connected",
+    "Sparse",
+]
 
 
 def is_convertible_to_float(value):
@@ -227,39 +216,39 @@ def is_convertible_to_float(value):
         return False
 
 
-def _build_sunplot_df(l2_or_dc, venue, venue_behavior_types):
+def _build_sunplot_df(venue, venue_behavior_types):
     """Construct the sunplot dataframe from the three upstream feathers.
 
     Reads:
-      - percent_size_of_clusters_<l2_or_dc>_<venue>.feather (step_2_create_dfs_for_detailed_cluster_plots.py)
-      - day_type_percentages_<l2_or_dc>_<venue>.feather    (step_1_weekday_vs_weekend)
-      - <l2_or_dc>_<venue>_with_cluster_info_complete_patterns_df.feather (step_4_create_pattern_df_with_cluster_info_all_venues.py)
+      - percent_size_of_clusters_L2_<venue>.feather (step_2_create_dfs_for_detailed_cluster_plots.py)
+      - day_type_percentages_L2_<venue>.feather    (step_1_weekday_vs_weekend)
+      - L2_<venue>_with_cluster_info_complete_patterns_df.feather (step_4_create_pattern_df_with_cluster_info_all_venues.py)
     All three are located via matlab_results_date.
     """
-    detailed_dir = _detailed_cluster_data_dir(l2_or_dc, venue)
-    day_type_dir = _day_type_data_dir(l2_or_dc, venue)
-    example_dir = _example_patterns_data_dir(l2_or_dc, venue)
+    detailed_dir = _detailed_cluster_data_dir(venue)
+    day_type_dir = _day_type_data_dir(venue)
+    example_dir = _example_patterns_data_dir(venue)
 
-    example_path = example_dir / (l2_or_dc + "_" + venue + "_with_cluster_info_complete_patterns_df.feather")
-    percent_clusters_path = detailed_dir / ("percent_size_of_clusters_" + l2_or_dc + "_" + venue + ".feather")
-    day_type_path = day_type_dir / ("day_type_percentages_" + l2_or_dc + "_" + venue + ".feather")
+    example_path = example_dir / ("L2_" + venue + "_with_cluster_info_complete_patterns_df.feather")
+    percent_clusters_path = detailed_dir / ("percent_size_of_clusters_L2_" + venue + ".feather")
+    day_type_path = day_type_dir / ("day_type_percentages_L2_" + venue + ".feather")
 
     if not example_path.exists():
         raise FileNotFoundError(
             f"Missing input feather {example_path}. Run "
             "step_4_create_pattern_df_with_cluster_info_all_venues.py "
-            "(see sunplots/README.md, step 1) before re-running this sunplot script."
+            "before re-running this sunplot script."
         )
     if not percent_clusters_path.exists():
         raise FileNotFoundError(
             f"Missing input feather {percent_clusters_path}. Run "
             "step_2_create_dfs_for_detailed_cluster_plots.py "
-            "(see sunplots/README.md, step 1) before re-running this sunplot script."
+            "before re-running this sunplot script."
         )
     if not day_type_path.exists():
         raise FileNotFoundError(
             f"Missing input feather {day_type_path}. Run "
-            "step_1_weekday_vs_weekend.py (see sunplots/README.md, step 1) before "
+            "step_1_weekday_vs_weekend.py before "
             "re-running this sunplot script."
         )
 
@@ -287,8 +276,8 @@ def _build_sunplot_df(l2_or_dc, venue, venue_behavior_types):
         lambda d: WEEKDAY if d.weekday() < 5 else WEEKEND
     )
     overall_pattern_df.to_feather(
-        str(_sunplot_df_dir(l2_or_dc, venue)
-            / (l2_or_dc + "_" + venue + "_with_all_info_complete_patterns_df.feather"))
+        str(_sunplot_df_dir(venue)
+            / ("L2_" + venue + "_with_all_info_complete_patterns_df.feather"))
     )
 
     output_dataframe = pd.DataFrame(columns=['Label', 'ID', 'Parents', 'Value', 'shapes', 'colors'])
@@ -353,15 +342,14 @@ def _build_sunplot_df(l2_or_dc, venue, venue_behavior_types):
     return output_dataframe
 
 # When True, the behavior-type slices in every venue's sunburst are laid
-# out in the same order as `LEGEND_BEHAVIOR_TYPES_BY_CHARGER` -- i.e. each
+# out in the same order as `LEGEND_BEHAVIOR_TYPES` -- i.e. each
 # venue's slices appear in legend order rather than being sorted largest
 # to smallest within that venue. Output files for the two orderings are
 # written to separate subdirectories so they don't overwrite each other.
 UNIFORM_ORDERING = True
 
-# Output directory for the matplotlib plots. Kept separate from the plotly
-# output directory so the two implementations don't overwrite each other.
-PLOTS_ROOT = Path("plots") / cluster_algorithm / "matplotlib_wider_inner"
+# Output directory for the plots.
+PLOTS_ROOT = SCRIPT_DIR / "plots" / cluster_algorithm / "matplotlib_wider_inner"
 
 
 def _output_dir(uniform_ordering):
@@ -406,16 +394,16 @@ WEEKEND_HATCH_COLOR = "white"
 # Slice-label display overrides. Behavior-type names from upstream can be
 # long (e.g. "Extended Early Morning"); shorten them just for the inner ring
 # labels so they fit better in narrow wedges. The legend still uses the full
-# names from LEGEND_BEHAVIOR_TYPES_BY_CHARGER.
+# names from LEGEND_BEHAVIOR_TYPES.
 SLICE_LABEL_DISPLAY_OVERRIDES = {
     "Extended Early Morning": "Ext. Early Morning",
     "Extended Evening": "Ext. Evening",
 }
 
-# Label rendering controls. These mimic plotly-style behavior where larger
-# wedges can carry larger text and labels can follow the radial direction.
+# Label rendering controls. Larger wedges can carry larger text and labels
+# can follow the radial direction.
 USE_DYNAMIC_LABEL_FONTS = True
-# Label orientation mode (mimics plotly's `insidetextorientation`):
+# Label orientation mode:
 #   "auto"        -> tangential when wedge span >= LABEL_RADIAL_THRESHOLD_DEG,
 #                    otherwise radial (text reads along the radius)
 #   "tangential"  -> always along the arc
@@ -473,20 +461,20 @@ INNER_LABEL_OUTER_EDGE_FRAC_RADIAL = 1.00
 INNER_RADIAL_LABEL_RIM_PADDING_COMPENSATION = 0.035
 
 
-def _load_or_build_sunplot_df(l2_or_dc, venue, venue_behavior_types):
+def _load_or_build_sunplot_df(venue, venue_behavior_types):
     """Return the cached sunplot dataframe, rebuilding it if it doesn't exist.
 
     The schema is the one written by _build_sunplot_df (rows for
     behavior_type / Weekday / Weekend, plus the occupancy rows which we
     ignore here).
     """
-    sunplot_df_path = _sunplot_df_dir(l2_or_dc, venue) / (venue + "_sunplot_df.feather")
+    sunplot_df_path = _sunplot_df_dir(venue) / (venue + "_sunplot_df.feather")
     if sunplot_df_path.exists():
         return pd.read_feather(str(sunplot_df_path))
-    output_dataframe = _build_sunplot_df(l2_or_dc, venue, venue_behavior_types)
+    output_dataframe = _build_sunplot_df(venue, venue_behavior_types)
     output_dataframe.to_feather(str(sunplot_df_path))
     output_dataframe.to_csv(
-        str(_sunplot_df_dir(l2_or_dc, venue) / (venue + "_sunplot_df.csv"))
+        str(_sunplot_df_dir(venue) / (venue + "_sunplot_df.csv"))
     )
     return output_dataframe
 
@@ -502,8 +490,7 @@ def _extract_ring_data(sunplot_df, legend_order=None):
     If `legend_order` is provided, behavior types are emitted in that order
     (any behavior type not present in `legend_order` is appended after, in
     largest-to-smallest order, so unexpected categories still render).
-    Otherwise behavior types are ordered largest to smallest, matching the
-    plotly version's visual ordering.
+    Otherwise behavior types are ordered largest to smallest.
     """
     inner_rows = []
     outer_rows = []
@@ -593,8 +580,7 @@ def _normalize_rotation(rot):
 def _label_orientation(angle_deg, span_deg):
     """Return (rotation_deg, is_radial) for a wedge.
 
-    Mirrors plotly's `insidetextorientation='auto'`: when the wedge is wide
-    enough tangentially (>= LABEL_RADIAL_THRESHOLD_DEG) we lay text along the
+    In "auto" mode, when the wedge is wide enough tangentially (>= LABEL_RADIAL_THRESHOLD_DEG) we lay text along the
     arc (tangential -- maximizes legibility with multi-line labels); when the
     wedge is narrow tangentially we rotate the text to lie along the radius
     (radial -- gives the label the full radial extent of the wedge).
@@ -1044,7 +1030,7 @@ def _draw_nested_pie(ax, inner_rows, outer_rows,
         )
 
 
-def _legend_handles(charger_type):
+def _legend_handles():
     """Return (behavior, day_type) legend handles for the figure-level legend.
 
     Split into two groups so the caller can place them as two stacked
@@ -1054,7 +1040,7 @@ def _legend_handles(charger_type):
     """
     behavior_handles = []
     behavior_labels = []
-    for label in LEGEND_BEHAVIOR_TYPES_BY_CHARGER[charger_type]:
+    for label in LEGEND_BEHAVIOR_TYPES:
         behavior_handles.append(mpatches.Patch(
             facecolor=COLORS_DICTIONARY[label],
             edgecolor="white",
@@ -1088,12 +1074,12 @@ def _behavior_legend_ncol(n_behaviors):
     return (n_behaviors + 1) // 2
 
 
-def plot_single_venue(charger_type, venue, venue_behavior_types,
+def plot_single_venue(venue, venue_behavior_types,
                       uniform_ordering=UNIFORM_ORDERING):
     """Render and save a single-venue sunplot at high resolution."""
-    sunplot_df = _load_or_build_sunplot_df(charger_type, venue, venue_behavior_types)
+    sunplot_df = _load_or_build_sunplot_df(venue, venue_behavior_types)
     legend_order = (
-        LEGEND_BEHAVIOR_TYPES_BY_CHARGER[charger_type] if uniform_ordering else None
+        LEGEND_BEHAVIOR_TYPES if uniform_ordering else None
     )
     inner_rows, outer_rows = _extract_ring_data(sunplot_df, legend_order=legend_order)
 
@@ -1109,7 +1095,7 @@ def plot_single_venue(charger_type, venue, venue_behavior_types,
     )
 
     behavior_handles, behavior_labels, day_handles, day_labels = (
-        _legend_handles(charger_type)
+        _legend_handles()
     )
     # Behavior swatches laid out in two rows (ncol = ceil(N/2)) just
     # above a single-row weekday/weekend legend. Two separate
@@ -1132,29 +1118,29 @@ def plot_single_venue(charger_type, venue, venue_behavior_types,
     fig.tight_layout(rect=(0, 0.12, 1, 1))
 
     out_path = _output_dir(uniform_ordering) / (
-        charger_type + "_" + venue + "_sunburst_matplotlib_wider_inner.jpeg"
+        "L2_" + venue + "_sunburst_matplotlib_wider_inner.jpeg"
     )
     fig.savefig(str(out_path), format="jpeg", dpi=200, bbox_inches="tight")
     plt.close(fig)
     return out_path
 
 
-def plot_all_venues(charger_type, venues, venue_behavior_types_dfs,
+def plot_all_venues(venues, venue_behavior_types_dfs,
                     uniform_ordering=UNIFORM_ORDERING):
-    """Render and save the 3x3 combined plot for L2 or DC."""
+    """Render and save the 3x3 combined L2 plot."""
     # Load every venue's data up front so we can compute the (cleaned-data)
     # venue percentages used in the subplot titles.
     venue_dfs = []
     venue_lens = []
     for venue, behavior_types in zip(venues, venue_behavior_types_dfs):
-        venue_dfs.append(_load_or_build_sunplot_df(charger_type, venue, behavior_types))
-        cleaned_path = VENUE_DATA_DIR / (charger_type + "_" + venue + "_cleaned.feather")
+        venue_dfs.append(_load_or_build_sunplot_df(venue, behavior_types))
+        cleaned_path = VENUE_DATA_DIR / ("L2_" + venue + "_cleaned.feather")
         venue_lens.append(len(pd.read_feather(str(cleaned_path))))
     total_len = sum(venue_lens)
     venue_percs = [round(vlen / total_len * 100) for vlen in venue_lens]
 
     legend_order = (
-        LEGEND_BEHAVIOR_TYPES_BY_CHARGER[charger_type] if uniform_ordering else None
+        LEGEND_BEHAVIOR_TYPES if uniform_ordering else None
     )
     fig, axes = plt.subplots(3, 3, figsize=(28, 31), dpi=200)
     for i, (venue, vdf, perc) in enumerate(zip(venues, venue_dfs, venue_percs)):
@@ -1165,7 +1151,7 @@ def plot_all_venues(charger_type, venues, venue_behavior_types_dfs,
         ax.set_title(title, fontsize=VENUE_TITLE_FONT_SIZE, fontweight="bold", pad=-30)
 
     behavior_handles, behavior_labels, day_handles, day_labels = (
-        _legend_handles(charger_type)
+        _legend_handles()
     )
     # Two stacked legends below the 3x3 grid: behavior swatches over
     # two rows, then a single weekday/weekend row beneath. Anchored
@@ -1197,7 +1183,7 @@ def plot_all_venues(charger_type, venues, venue_behavior_types_dfs,
     )
 
     out_path = _output_dir(uniform_ordering) / (
-        charger_type + "_sunburst_plot_all_venues_matplotlib_wider_inner.jpeg"
+        "L2_sunburst_plot_all_venues_matplotlib_wider_inner.jpeg"
     )
     fig.savefig(str(out_path), format="jpeg", dpi=200, bbox_inches="tight")
     plt.close(fig)
@@ -1206,11 +1192,7 @@ def plot_all_venues(charger_type, venues, venue_behavior_types_dfs,
 
 if __name__ == "__main__":
     l2_path = plot_all_venues(
-        "L2", L2_DF_ORDER, L2_VENUE_DFS, uniform_ordering=UNIFORM_ORDERING,
-    )
-    dc_path = plot_all_venues(
-        "DC", DC_DF_ORDER, DC_VENUE_DFS, uniform_ordering=UNIFORM_ORDERING,
+        L2_DF_ORDER, L2_VENUE_DFS, uniform_ordering=UNIFORM_ORDERING,
     )
     print("Wrote:")
     print(" ", l2_path)
-    print(" ", dc_path)

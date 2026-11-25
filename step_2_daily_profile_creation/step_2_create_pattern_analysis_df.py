@@ -31,10 +31,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = Path(os.environ.get("PATTERN_ANALYSIS_DATA_ROOT", REPO_ROOT))
 INPUT_DATE = "06_01_2026"
 
-# Control which datasets to process
-run_L2 = True
-run_DC = True
-
 # viewing all output rows in pandas
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_columns', None)
@@ -320,7 +316,7 @@ if __name__ == "__main__":
     os.makedirs(BASIC_OUTPUT_DIR, exist_ok=True)
     OUTPUT_DIR = BASIC_OUTPUT_DIR + DATE + "/"
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    # use much smaller L2 and DC datasets if Test set to True
+    # use a much smaller L2 dataset if Test set to True
     TEST = False
     TEST_FILE_NAME_ADD_ON = ""
     if TEST:
@@ -328,11 +324,7 @@ if __name__ == "__main__":
 
     # loading initial dataframes
     session_dfs = {}
-    datasets_to_process = []
-    if run_L2:
-        datasets_to_process.append('L2')
-    if run_DC:
-        datasets_to_process.append('DC')
+    datasets_to_process = ['L2']
     
     # Use the split-sessions output from step_1 for the specified date.
     SPLIT_INPUT_DIR = os.path.join(
@@ -378,8 +370,6 @@ if __name__ == "__main__":
     # creating start_time, end_time, and end_charging_time columns that are in float
     # form (0-24.0) in order to easily work with them  
     # splitting up rows that are over multiple days (i.e., include 12am)
-    # Process datasets one at a time and drop references between them so
-    # peak memory is bounded by a single dataset rather than holding both.
     for df_name in list(session_dfs):
         sessions_df = session_dfs.pop(df_name)
         output_file = df_name + "_pattern_analysis_df_" + TIMEFRAME_TAG + "_" + TEST_FILE_NAME_ADD_ON + DATE

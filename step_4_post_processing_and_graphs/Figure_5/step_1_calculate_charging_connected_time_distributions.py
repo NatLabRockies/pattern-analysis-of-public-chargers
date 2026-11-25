@@ -1,27 +1,27 @@
 # Script to reshape per-station-day occupancy percentages into box-plot
-# summary statistics consumed by charging_connected_time_box_plots_by_venue.R.
+# summary statistics consumed by step_2_charging_connected_time_box_plots_by_venue.R.
 #
 # For every venue we read the sunplot per-venue feather (one row per
 # station-day, with percent_0/1/2 columns), convert the three percentages to
 # hours per day (multiply by 24/100), and compute the 5-number summary +
 # Tukey whiskers (median, Q1, Q3, lower/upper whisker at Q1 - 1.5*IQR /
 # Q3 + 1.5*IQR clipped to data extent) for each
-# (venue, l2_or_dc, day_type, status) group. R renders these directly with
+# (venue, day_type, status) group. R renders these directly with
 # geom_boxplot(stat = "identity"), which sidesteps having to ship a >6 M-row
 # CSV to R and lets the box plot draw instantly.
 #
-# An "Overall" venue is added by pooling all venues' station-days for the
-# given charger type; an "All" day_type row is added by pooling weekdays
+# An "Overall" venue is added by pooling all venues' station-days; an "All" day_type row is added by pooling weekdays
 # and weekends so the R script's default (no day-type split) averages
 # across all station-days.
 #
 # Input feathers come from:
-#   sunplots/sunplot_dfs/<cluster_algorithm>/by_venue/<L2|DC>_<venue>/
-#       random_<seed>/<matlab_results_date>/<L2|DC>_<venue>_with_all_info_complete_patterns_df.feather
+#   ../Figure_7/sunplot_dfs/<cluster_algorithm>/by_venue/L2_<venue>/
+#       random_<seed>/<matlab_results_date>/L2_<venue>_with_all_info_complete_patterns_df.feather
+# (written by ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py)
 #
-# Output layout (per charger type):
+# Output layout:
 #   data/<cluster_algorithm>/random_<seed>/<matlab_results_date>/
-#       <L2|DC>_station_day_box_stats.{feather,csv}
+#       L2_station_day_box_stats.{feather,csv}
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -37,11 +37,10 @@ from matplotlib.cbook import boxplot_stats
 # Keep aligned with the R script's venue_levels (minus "Overall", which is
 # added synthetically here).
 L2_VENUES = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
-DC_VENUES = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
 
 # random_number_seed, cluster_algorithm, and matlab_results_date are shared
-# by every plotting script in graphs_for_paper_may_2026 -- edit them once in
-# current_results_variables.txt and they will propagate everywhere.
+# by every script in step_4_post_processing_and_graphs/ -- edit them once in
+# ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
 _current_results = {}
 for _line in _current_results_path.read_text().splitlines():
@@ -54,7 +53,7 @@ matlab_results_date = _current_results["matlab_results_date"]
 
 SUNPLOT_DFS_ROOT = (
     Path(__file__).resolve().parents[1]
-    / "sunplots"
+    / "Figure_7"
     / "sunplot_dfs"
     / cluster_algorithm
     / "by_venue"
@@ -74,20 +73,20 @@ OUTPUT_ROOT = (
 STATUS_LABEL = {0: "NO", 1: "CH", 2: "CNC"}
 
 
-def _input_feather_path(l2_or_dc: str, venue: str) -> Path:
+def _input_feather_path(venue: str) -> Path:
     return (
         SUNPLOT_DFS_ROOT
-        / f"{l2_or_dc}_{venue}"
+        / f"L2_{venue}"
         / f"random_{random_number_seed}"
         / matlab_results_date
-        / f"{l2_or_dc}_{venue}_with_all_info_complete_patterns_df.feather"
+        / f"L2_{venue}_with_all_info_complete_patterns_df.feather"
     )
 
 
-def _load_venue_hours_df(l2_or_dc: str, venue: str) -> pd.DataFrame | None:
-    in_path = _input_feather_path(l2_or_dc, venue)
+def _load_venue_hours_df(venue: str) -> pd.DataFrame | None:
+    in_path = _input_feather_path(venue)
     if not in_path.exists():
-        print(f"⚠️  Missing input for {l2_or_dc} {venue}: {in_path}. Skipping.")
+        print(f"⚠️  Missing input for L2 {venue}: {in_path}. Skipping.")
         return None
 
     df = pd.read_feather(str(in_path))[
@@ -101,7 +100,6 @@ def _load_venue_hours_df(l2_or_dc: str, venue: str) -> pd.DataFrame | None:
     df["CNC"] = df["percent_2"] * scale
     df = df[["station_id", "day_type", "NO", "CH", "CNC"]]
     df["venue"] = venue
-    df["l2_or_dc"] = l2_or_dc
     return df
 
 
@@ -121,7 +119,7 @@ def _boxplot_stats(values: np.ndarray) -> dict[str, float]:
     }
 
 
-def _summarize(df: pd.DataFrame, venue_label: str, l2_or_dc: str) -> list[dict]:
+def _summarize(df: pd.DataFrame, venue_label: str) -> list[dict]:
     """Compute boxplot stats for every (day_type + "All") x status combo."""
     rows: list[dict] = []
     day_type_groups: list[tuple[str, pd.DataFrame]] = [
@@ -138,7 +136,6 @@ def _summarize(df: pd.DataFrame, venue_label: str, l2_or_dc: str) -> list[dict]:
                 continue
             stats = _boxplot_stats(values)
             rows.append({
-                "l2_or_dc": l2_or_dc,
                 "venue": venue_label,
                 "day_type": day_type,
                 "status": status,
@@ -148,28 +145,28 @@ def _summarize(df: pd.DataFrame, venue_label: str, l2_or_dc: str) -> list[dict]:
     return rows
 
 
-def build_station_day_box_stats(l2_or_dc: str, venues: list[str]) -> pd.DataFrame:
+def build_station_day_box_stats(venues: list[str]) -> pd.DataFrame:
     frames: list[pd.DataFrame] = []
     rows: list[dict] = []
     for venue in venues:
-        venue_df = _load_venue_hours_df(l2_or_dc, venue)
+        venue_df = _load_venue_hours_df(venue)
         if venue_df is not None and not venue_df.empty:
             frames.append(venue_df)
-            rows.extend(_summarize(venue_df, venue, l2_or_dc))
+            rows.extend(_summarize(venue_df, venue))
 
     if not frames:
         raise RuntimeError(
-            f"No input data found for any {l2_or_dc} venue. "
+            "No input data found for any L2 venue. "
             f"Check that {SUNPLOT_DFS_ROOT} exists and is populated."
         )
 
     # Pool all venues' station-days for the "Overall" venue panel.
     combined = pd.concat(frames, ignore_index=True)
-    rows.extend(_summarize(combined, "Overall", l2_or_dc))
+    rows.extend(_summarize(combined, "Overall"))
 
     out_df = pd.DataFrame(rows)
     OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
-    stem = f"{l2_or_dc}_station_day_box_stats"
+    stem = "L2_station_day_box_stats"
     out_df.to_feather(str(OUTPUT_ROOT / f"{stem}.feather"))
     out_df.to_csv(str(OUTPUT_ROOT / f"{stem}.csv"), index=False)
     total_station_days = int(
@@ -179,14 +176,13 @@ def build_station_day_box_stats(l2_or_dc: str, venues: list[str]) -> pd.DataFram
         ].iloc[0]
     )
     print(
-        f"✅ Wrote {l2_or_dc} box-plot summary stats ({len(out_df)} rows; "
+        f"✅ Wrote L2 box-plot summary stats ({len(out_df)} rows; "
         f"{total_station_days:,} pooled station-days) -> {OUTPUT_ROOT}"
     )
     return out_df
 
 
 if __name__ == "__main__":
-    build_station_day_box_stats("L2", L2_VENUES)
-    build_station_day_box_stats("DC", DC_VENUES)
+    build_station_day_box_stats(L2_VENUES)
 
 # %%

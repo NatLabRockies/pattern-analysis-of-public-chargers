@@ -12,6 +12,8 @@ import os
 from pathlib import Path
 from sympy import fwht
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+
 # viewing all output rows in pandas
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_columns', None)
@@ -19,21 +21,23 @@ pd.set_option('display.max_columns', None)
 # get today's date from datetime
 DATE = dt.datetime.today().strftime("%m_%d_%Y")
 
-DATA_DIR = os.path.join("data", DATE)
+DATA_DIR = os.path.join(SCRIPT_DIR, "data", DATE)
 if not os.path.exists(DATA_DIR):
     os.makedirs(DATA_DIR)
 
 ## User Inputs
-# random_number_seed, matlab_results_date, and profile_data_date are shared by
-# every plotting script in graphs_for_paper_may_2026 -- edit them once in
-# current_results_variables.txt and they will propagate everywhere.
-_current_results_path = Path(__file__).resolve().parents[2] / "current_results_variables.txt"
+# random_number_seed, cluster_algorithm, matlab_results_date, and
+# profile_data_date are shared by every script in
+# step_4_post_processing_and_graphs/ -- edit them once in
+# ../current_results_variables.txt and they will propagate everywhere.
+_current_results_path = SCRIPT_DIR.parent / "current_results_variables.txt"
 _current_results = {}
 for _line in _current_results_path.read_text().splitlines():
     if "=" in _line:
         _k, _v = _line.split("=", 1)
         _current_results[_k.strip()] = _v.strip()
 random_number_seed = int(_current_results["random_number_seed"])
+cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 profile_data_date = _current_results["profile_data_date"]
 # Output folder name for this script's outputs. Pinned to matlab_results_date
@@ -50,20 +54,19 @@ CLUSTER = 'Cluster'
 BEHAVIOR_TYPE = 'behavior_type'
 # L2_overall_complete_pattern_df_with_cluster_info_all_venues.feather is
 # written by ../Figure_7/step_4_create_pattern_df_with_cluster_info_all_venues.py
-# under sunplots/data/k_means/overall_data/random_<seed>/<results_date>/.
-SCRIPT_DIR = Path(__file__).resolve().parent
+# under Figure_7/data/<cluster_algorithm>/overall_data/random_<seed>/<results_date>/.
 OVERALL_DFS_DIR = (
-    SCRIPT_DIR / ".." / ".." / "sunplots" / "data" / "k_means" / "overall_data"
+    SCRIPT_DIR.parent / "Figure_7" / "data" / cluster_algorithm / "overall_data"
     / ("random_" + str(random_number_seed))
     / results_date
-).resolve()
+)
 
 overall_df_path = OVERALL_DFS_DIR / "L2_overall_complete_pattern_df_with_cluster_info_all_venues.feather"
 if not overall_df_path.exists():
     raise FileNotFoundError(
         f"No combined dataframe was found at {overall_df_path}. Run "
         "../Figure_7/step_4_create_pattern_df_with_cluster_info_all_venues.py "
-        "(see sunplots/README.md, step 1) before re-running this script."
+        "before re-running this script."
     )
 overall_df = pd.read_feather(overall_df_path)
 

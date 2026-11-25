@@ -35,13 +35,13 @@ library(ggpubr)
 L2_behavior_types <- c("Sparse", "Always Connected", "Early Morning", "Extended Early Morning", "Morning", "All Day", "Evening", "Extended Evening", "Overnight")
 
 ## User Inputs
-# random_number_seed and matlab_results_date are shared by every plotting
-# script in graphs_for_paper_may_2026/ -- they live in
-# current_results_variables.txt at the root of that folder. Read them here so
-# Python and R always agree on which MATLAB run is being post-processed.
+# random_number_seed, cluster_algorithm, and matlab_results_date are shared by
+# every script in step_4_post_processing_and_graphs/ -- they live in
+# ../current_results_variables.txt. Read them here so Python and R always
+# agree on which MATLAB run is being post-processed.
 read_current_results_variables <- function() {
     txt_path <- normalizePath(
-        file.path(script_dir, "..", "..", "current_results_variables.txt"),
+        file.path(script_dir, "..", "current_results_variables.txt"),
         mustWork = TRUE
     )
     lines <- readLines(txt_path)
@@ -51,12 +51,14 @@ read_current_results_variables <- function() {
     }
     list(
         random_number_seed = parse_val("random_number_seed"),
+        cluster_algorithm = parse_val("cluster_algorithm"),
         matlab_results_date = parse_val("matlab_results_date")
     )
 }
 .current_results <- read_current_results_variables()
 random_number_seed <- .current_results$random_number_seed
-# Date stamp of the folder that create_dfs_for_example_patterns.py wrote its
+cluster_algorithm <- .current_results$cluster_algorithm
+# Date stamp of the folder that step_1_create_dfs_for_example_patterns.py wrote its
 # overall_data outputs into (mirrors `matlab_results_date` in that script).
 input_data_date <- .current_results$matlab_results_date
 # Today's date -- stamps this script's plot outputs so each rerun gets its
@@ -64,17 +66,17 @@ input_data_date <- .current_results$matlab_results_date
 results_date <- format(Sys.Date(), "%m_%d_%Y")
 
 # Input mirrors the Python script's OVERALL_DFS_DIR (relative to this script):
-#   data/k_means/overall_data/random_<seed>/<input_data_date>/
+#   data/<cluster_algorithm>/overall_data/random_<seed>/<input_data_date>/
 data_dir <- paste0(
-    "data/k_means/overall_data",
+    "data/", cluster_algorithm, "/overall_data",
     "/random_", random_number_seed,
     "/", input_data_date
 )
 
 # Plots go under a sibling `plots/` tree alongside `data/`:
-#   plots/k_means/overall_plots/random_<seed>/<results_date>/
+#   plots/<cluster_algorithm>/overall_plots/random_<seed>/<results_date>/
 plot_save_dir <- paste0(
-    "plots/k_means/overall_plots",
+    "plots/", cluster_algorithm, "/overall_plots",
     "/random_", random_number_seed,
     "/", results_date
 )

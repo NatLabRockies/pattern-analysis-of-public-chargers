@@ -1,4 +1,4 @@
-# script for creating a bar plot for number of daily charging profiles by year
+# script for creating a bar plot for number of L2 daily charging profiles by year
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -35,7 +35,8 @@ if (!(file.exists(plot_save_dir))) {
 
 # ---------------------------------------------------------------------------
 # read profile_data_date from the shared current_results_variables file so
-# this stays in sync with the python scripts that produce the counts.
+# this stays in sync with ../Figure_4/step_1_state_yearly_and_total_counts.py,
+# which produces the yearly counts.
 # ---------------------------------------------------------------------------
 current_results_path <- normalizePath(
     file.path("..", "current_results_variables.txt"),
@@ -52,39 +53,37 @@ for (line in current_results_lines) {
 profile_data_date <- current_results[["profile_data_date"]]
 
 counts_dir <- file.path(
-    "..", "counts_and_stats_for_paper", "data", profile_data_date
+    "..", "Figure_4", "data", profile_data_date
 )
 
-for (level in c("L2", "DC")) {
-    counts_file <- file.path(counts_dir, paste0(level, "_yearly_counts_used_in_analysis.csv"))
-    raw <- read.csv(counts_file, stringsAsFactors = FALSE)
+counts_file <- file.path(counts_dir, "L2_yearly_counts.csv")
+raw <- read.csv(counts_file, stringsAsFactors = FALSE)
 
-    total <- sum(raw$count)
-    data <- data.frame(
-        Year = factor(
-            c(as.character(raw$year), "Total"),
-            levels = c(as.character(raw$year), "Total")
-        ),
-        Profiles = c(raw$count, total)
-    )
+total <- sum(raw$count)
+data <- data.frame(
+    Year = factor(
+        c(as.character(raw$year), "Total"),
+        levels = c(as.character(raw$year), "Total")
+    ),
+    Profiles = c(raw$count, total)
+)
 
-    plot <- ggplot(data, aes(x = Year, y = Profiles)) +
-        geom_bar(stat = "identity", show.legend = FALSE) +
-        geom_text(aes(label = scales::comma(Profiles)), vjust = -0.5, size = 7) +
-        scale_y_continuous(
-            labels = scales::label_number(scale = 1e-6, suffix = "M"),
-            breaks = seq(0, max(data$Profiles), by = 500000)
-        ) +
-        labs(
-            x = NULL,
-            y = "Number of Daily Charging Profiles in Millions"
-        ) +
-        plot_theme()
+plot <- ggplot(data, aes(x = Year, y = Profiles)) +
+    geom_bar(stat = "identity", show.legend = FALSE) +
+    geom_text(aes(label = scales::comma(Profiles)), vjust = -0.5, size = 7) +
+    scale_y_continuous(
+        labels = scales::label_number(scale = 1e-6, suffix = "M"),
+        breaks = seq(0, max(data$Profiles), by = 500000)
+    ) +
+    labs(
+        x = NULL,
+        y = "Number of Daily Charging Profiles in Millions"
+    ) +
+    plot_theme()
 
-    ggsave(
-        plot,
-        filename = paste0("daily_charging_profiles_by_year_", level, ".jpeg"),
-        path = plot_save_dir,
-        width = 3456, height = 2234, dpi = 254, units = "px", device = "jpeg"
-    )
-}
+ggsave(
+    plot,
+    filename = "daily_charging_profiles_by_year_L2.jpeg",
+    path = plot_save_dir,
+    width = 3456, height = 2234, dpi = 254, units = "px", device = "jpeg"
+)

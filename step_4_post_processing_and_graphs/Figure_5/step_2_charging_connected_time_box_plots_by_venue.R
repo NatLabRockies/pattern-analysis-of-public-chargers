@@ -2,7 +2,7 @@
 # three boxes per subplot: Charging, Connected Not Charging, Not Occupied)
 # showing the per-station-day distributions across all station-days.
 #
-# Input CSV comes from calculate_charging_connected_time_distributions.py.
+# Input CSV comes from step_1_calculate_charging_connected_time_distributions.py.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -13,15 +13,13 @@ current_path <- getActiveDocumentContext()$path
 setwd(dirname(current_path))
 
 ## user inputs
-l2_or_dc <- "L2"
-
 # Which day_type slice to plot. "All" pools weekdays + weekends (averaging
 # across all station-days); "Weekday" or "Weekend" render the split versions.
 day_type_to_plot <- "All"
 
 # random_number_seed, cluster_algorithm, and matlab_results_date are shared
-# by every plotting script in graphs_for_paper_may_2026 -- they live in
-# current_results_variables.txt at the root of that folder.
+# by every script in step_4_post_processing_and_graphs/ -- they live in
+# ../current_results_variables.txt.
 read_current_results_variables <- function() {
     txt_path <- normalizePath(
         file.path(dirname(current_path), "..", "current_results_variables.txt"),
@@ -71,7 +69,7 @@ color_values <- c(
     NO  = "#7570b3"
 )
 
-# save directory (mirrors output dirs of the other May-2026 paper scripts)
+# save directory (mirrors output dirs of the other step_4 figure scripts)
 DATE <- format(Sys.Date(), "%m_%d_%Y")
 output_dir <- file.path(cluster_algorithm, paste0("random_", random_number_seed), DATE)
 if (!(file.exists(output_dir))) {
@@ -88,11 +86,11 @@ input_csv <- file.path(
     cluster_algorithm,
     paste0("random_", random_number_seed),
     results_date,
-    paste0(l2_or_dc, "_station_day_box_stats.csv")
+    "L2_station_day_box_stats.csv"
 )
 if (!file.exists(input_csv)) {
     stop(sprintf(
-        "Missing input file: %s. Run calculate_charging_connected_time_distributions.py first.",
+        "Missing input file: %s. Run step_1_calculate_charging_connected_time_distributions.py first.",
         input_csv
     ))
 }
@@ -195,10 +193,7 @@ p <- ggplot(box_stats, aes(x = status, fill = status)) +
         guide = guide_legend(override.aes = list(fill = "white", color = "black", size = 4, stroke = 0.6))
     ) +
     labs(
-        title = sprintf(
-            "%s station-day distributions of Charging, Connected Not Charging, and Not Occupied time",
-            l2_or_dc
-        ),
+        title = "L2 station-day distributions of Charging, Connected Not Charging, and Not Occupied time",
         y = "Hours per day"
     ) +
     plot_theme()
@@ -207,8 +202,7 @@ p <- ggplot(box_stats, aes(x = status, fill = status)) +
 # Save and preview
 # ---------
 output_base <- paste0(
-    l2_or_dc,
-    "_station_day_box_plots_by_venue_",
+    "L2_station_day_box_plots_by_venue_",
     tolower(day_type_to_plot)
 )
 output_file <- file.path(output_dir, paste0(output_base, ".jpeg"))

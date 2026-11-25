@@ -1,13 +1,13 @@
-# script to classify each cluster (for each venue, L2 and DC) into a
-# behavior type using the percentage-of-0s-per-time data produced by the
-# detailed cluster plots step. Results are saved to
-#   cluster_behavior_type/<cluster_algorithm>/by_venue/<L2|DC>_<venue>/random_<seed>/<results_date>/
-# and are intended to be consumed by the sunplot scripts in this folder.
+# script to classify each cluster (for each L2 venue) into a behavior type
+# using the percentage-of-0s-per-time data produced by
+# step_2_create_dfs_for_detailed_cluster_plots.py. Results are saved to
+#   cluster_behavior_type/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<results_date>/
+# and are consumed by step_4_create_pattern_df_with_cluster_info_all_venues.py
+# and step_5_sunplot_matplotlib_wider_inner.py (via utilities.py).
 #
 # Behavior type definitions (using "percent active" = 100 - percent_0).
 # Rules are checked in the order listed; the first match wins.
 #
-# L2:
 #   Sparse:                 max active across all times < 40.
 #   Always Connected:       min active over the full day > 50.
 #   Overnight:              max active in 12am-6am >= 80, max active in 6pm-12am >= 80,
@@ -25,10 +25,6 @@
 #   Unclassified:           does not satisfy any of the above (safety net; not
 #                           expected to fire under the current results).
 #
-# DC:
-#   Low-frequency Sparse:  max active across all times < 20.
-#   High-frequency Sparse: max active across all times < 40 and peak > 20.
-#
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
 # Date: November 2026
@@ -43,10 +39,9 @@ import re
 
 ## User Inputs
 L2_venues = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
-DC_venues = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
-# random_number_seed and matlab_results_date are shared by every plotting
-# script in graphs_for_paper_may_2026 -- edit them once in
-# current_results_variables.txt and they will propagate everywhere.
+# random_number_seed, cluster_algorithm, and matlab_results_date are shared by
+# every script in step_4_post_processing_and_graphs/ -- edit them once in
+# ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
 _current_results = {}
 for _line in _current_results_path.read_text().splitlines():
@@ -61,20 +56,17 @@ results_date = matlab_results_date
 # constants
 CLUSTER = 'Cluster'
 BEHAVIOR_TYPE = 'behavior_type'
-L2 = 'L2'
-DC = 'DC'
 
 # Path to the percentage_of_0s feather files produced by
-# step_2_create_dfs_for_detailed_cluster_plots.py
-# (relative to this script's directory).
-DETAILED_CLUSTER_PLOT_DATA_ROOT = (
-    "../detailed_cluster_plots/data/" + cluster_algorithm + "/by_venue"
+# step_2_create_dfs_for_detailed_cluster_plots.py.
+DETAILED_CLUSTER_PLOT_DATA_ROOT = str(
+    Path(__file__).resolve().parent / "data" / cluster_algorithm / "by_venue"
 )
 
-# Output structure mirrors detailed_cluster_plots data structure.
+# Output structure mirrors the data/ structure used by step_2.
 OUTPUT_ROOT = str(Path(__file__).resolve().parent / "cluster_behavior_type" / cluster_algorithm / "by_venue")
 
-# Allowed behavior types -- the sunplot scripts assume these exact strings.
+# Allowed behavior types -- the sunplot script (step_5) assumes these exact strings.
 L2_BEHAVIOR_TYPES = [
     "Sparse",
     "Always Connected",
@@ -86,7 +78,6 @@ L2_BEHAVIOR_TYPES = [
     "Morning",
     "All Day",
 ]
-DC_BEHAVIOR_TYPES = ["Low-frequency Sparse", "High-frequency Sparse"]
 
 
 def _percent_active(percent_0_series: pd.Series) -> pd.Series:
@@ -172,17 +163,6 @@ def classify_l2_cluster(active: pd.Series, time_minutes: pd.Series) -> str:
     return "Unclassified"
 
 
-def classify_dc_cluster(active: pd.Series, time_minutes: pd.Series) -> str:
-    overall_max = active.max()
-    if overall_max < 20:
-        return "Low-frequency Sparse"
-    if overall_max < 40:
-        return "High-frequency Sparse"
-    # If a DC cluster does not satisfy either sparse definition, mark it so
-    # the caller (and the analyst) can update DC behavior-type definitions.
-    return "Unclassified"
-
-
 def _extract_cluster_number(column_name: str) -> int:
     # Columns are formatted as e.g. "1 (9%)" by step_2_create_dfs_for_detailed_cluster_plots.py
     match = re.match(r"\s*(\d+)", str(column_name))
@@ -191,24 +171,24 @@ def _extract_cluster_number(column_name: str) -> int:
     return int(match.group(1))
 
 
-def _percent_0_path(l2_or_dc: str, venue: str) -> Path:
+def _percent_0_path(venue: str) -> Path:
     return Path(
         DETAILED_CLUSTER_PLOT_DATA_ROOT
-    ) / f"{l2_or_dc}_{venue}" / f"random_{random_number_seed}" / matlab_results_date / (
-        f"percentage_of_0s_by_cluster_{l2_or_dc}_{venue}.feather"
+    ) / f"L2_{venue}" / f"random_{random_number_seed}" / matlab_results_date / (
+        f"percentage_of_0s_by_cluster_L2_{venue}.feather"
     )
 
 
-def _output_dir(l2_or_dc: str, venue: str) -> Path:
-    path = Path(OUTPUT_ROOT) / f"{l2_or_dc}_{venue}" / f"random_{random_number_seed}" / results_date
+def _output_dir(venue: str) -> Path:
+    path = Path(OUTPUT_ROOT) / f"L2_{venue}" / f"random_{random_number_seed}" / results_date
     path.mkdir(parents=True, exist_ok=True)
     return path
 
 
-def classify_venue(l2_or_dc: str, venue: str) -> pd.DataFrame:
-    percent_0_path = _percent_0_path(l2_or_dc, venue)
+def classify_venue(venue: str) -> pd.DataFrame:
+    percent_0_path = _percent_0_path(venue)
     if not percent_0_path.exists():
-        print(f"[skip] {l2_or_dc}_{venue}: missing {percent_0_path}")
+        print(f"[skip] L2_{venue}: missing {percent_0_path}")
         return pd.DataFrame(columns=[CLUSTER, BEHAVIOR_TYPE])
 
     df = pd.read_feather(percent_0_path)
@@ -219,33 +199,29 @@ def classify_venue(l2_or_dc: str, venue: str) -> pd.DataFrame:
     for col in cluster_columns:
         cluster_num = _extract_cluster_number(col)
         active = _percent_active(df[col].astype(float)).reset_index(drop=True)
-        if l2_or_dc == L2:
-            behavior = classify_l2_cluster(active, time_minutes)
-        else:
-            behavior = classify_dc_cluster(active, time_minutes)
+        behavior = classify_l2_cluster(active, time_minutes)
         rows.append({CLUSTER: cluster_num, BEHAVIOR_TYPE: behavior})
 
     result = pd.DataFrame(rows).sort_values(CLUSTER).reset_index(drop=True)
 
-    out_dir = _output_dir(l2_or_dc, venue)
+    out_dir = _output_dir(venue)
     result.to_feather(out_dir / "cluster_behavior_types.feather")
     result.to_csv(out_dir / "cluster_behavior_types.csv", index=False)
-    print(f"[ok]  {l2_or_dc}_{venue}: wrote {out_dir / 'cluster_behavior_types.feather'}")
+    print(f"[ok]  L2_{venue}: wrote {out_dir / 'cluster_behavior_types.feather'}")
     print(result.to_string(index=False))
     return result
 
 
 def load_cluster_behavior_types(
-    l2_or_dc: str,
     venue: str,
     random_number_seed_to_use: int,
     cluster_behavior_types_date: str,
     root: str = OUTPUT_ROOT,
 ) -> pd.DataFrame:
-    """Helper for the sunplot scripts to load the saved classifications."""
+    """Helper (used via utilities.py) to load the saved classifications."""
     path = (
         Path(root)
-        / f"{l2_or_dc}_{venue}"
+        / f"L2_{venue}"
         / f"random_{random_number_seed_to_use}"
         / cluster_behavior_types_date
         / "cluster_behavior_types.feather"
@@ -253,8 +229,7 @@ def load_cluster_behavior_types(
     if not path.exists():
         raise FileNotFoundError(
             f"Missing cluster behavior types feather {path}. Run "
-            "step_3_calculate_cluster_behavior_types.py (see sunplots/README.md, step 2) "
-            "before re-running this sunplot script."
+            "step_3_calculate_cluster_behavior_types.py before re-running this script."
         )
     return pd.read_feather(path)
 
@@ -262,6 +237,4 @@ def load_cluster_behavior_types(
 if __name__ == "__main__":
     print(f"Writing cluster behavior types under {OUTPUT_ROOT}/<venue>/random_{random_number_seed}/{results_date}/")
     for venue in L2_venues:
-        classify_venue(L2, venue)
-    for venue in DC_venues:
-        classify_venue(DC, venue)
+        classify_venue(venue)

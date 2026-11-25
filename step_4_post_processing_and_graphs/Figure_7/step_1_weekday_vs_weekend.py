@@ -1,5 +1,5 @@
 # script to get percent weekday vs. weekend for each cluster
-# needs to be run before the sunplot scripts when generating sunplots with new data
+# needs to be run before step_5_sunplot_matplotlib_wider_inner.py when generating sunplots with new data
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -13,14 +13,12 @@ import pandas as pd
 import numpy as np
 
 ## User Inputs
-# L2 and DC venues to run the script for
+# L2 venues to run the script for
 L2_venues = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
-# L2_venues = ['Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Travel']
-DC_venues = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
-# DC_venues = ['Govt', 'Hotel', 'Leisure', 'Med']
-# random_number_seed and matlab_results_date are shared by every plotting
-# script in graphs_for_paper_may_2026 -- edit them once in
-# current_results_variables.txt and they will propagate everywhere.
+# random_number_seed, cluster_algorithm, matlab_results_date, and
+# profile_data_date are shared by every script in
+# step_4_post_processing_and_graphs/ -- edit them once in
+# ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
 _current_results = {}
 for _line in _current_results_path.read_text().splitlines():
@@ -32,36 +30,39 @@ cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 profile_data_date = _current_results["profile_data_date"]
 # Date of the venue_data feather/csv files written by
-# step_3 / step_1_prep_profile_data_for_matlab_pattern_analysis.
+# step_3_pattern_analysis_using_matlab/step_1_prep_profile_data_for_matlab_pattern_analysis/step_2_clean_and_create_data_for_matlab.py.
 data_date = profile_data_date
 # Output folder name for this script's outputs. Pinned to matlab_results_date
-# so all data sources feeding the sunplot scripts (weekday/weekend splits,
+# so all data sources feeding the Figure 7 sunplot script (weekday/weekend splits,
 # detailed-cluster percent-size dfs, example-pattern dfs) share one date and
 # can be located by a single date input downstream.
 results_date = matlab_results_date
 
 # constants
 CLUSTER = 'cluster'
-L2 = 'L2'
-DC = 'DC'
 DAY_TYPE_COLUMN = "day_type"
 WEEKDAY = "Weekday"
 WEEKEND = "Weekend"
 
-# Paths into step_3 outputs (relative to this script's directory).
-STEP_3_RESULTS_ROOT = "../../../step_3_pattern_analysis_using_matlab/pattern_analysis_results"
-VENUE_DATA_DIR = STEP_3_RESULTS_ROOT + "/step_1_prep_profile_data_for_matlab_pattern_analysis/venue_data/" + data_date
-CLUSTER_ALGORITHM_BY_VENUE_DIR = STEP_3_RESULTS_ROOT + "/step_2_pattern_analysis_using_matlab/" + cluster_algorithm + "/by_venue"
+# Paths into step_3 outputs.
+SCRIPT_DIR = Path(__file__).resolve().parent
+STEP_3_DIR = SCRIPT_DIR.parents[1] / "step_3_pattern_analysis_using_matlab"
+VENUE_DATA_DIR = str(
+    STEP_3_DIR / "step_1_prep_profile_data_for_matlab_pattern_analysis" / "venue_data" / data_date
+)
+CLUSTER_ALGORITHM_BY_VENUE_DIR = str(
+    STEP_3_DIR / "step_2_pattern_analysis_using_matlab" / cluster_algorithm / "by_venue"
+)
 
 # Output mirrors the MATLAB output structure, nested under a top-level `data/`
 # folder in this script's directory:
-#   data/<cluster_algorithm>/by_venue/<L2|DC>_<venue>/random_<seed>/<results_date>/
-OUTPUT_ROOT = "data/" + cluster_algorithm
+#   data/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<results_date>/
+OUTPUT_ROOT = str(SCRIPT_DIR / "data" / cluster_algorithm)
 
 
-def _per_venue_output_dir(l2_or_dc: str, venue: str) -> str:
+def _per_venue_output_dir(venue: str) -> str:
     path = (
-        OUTPUT_ROOT + "/by_venue/" + l2_or_dc + "_" + venue
+        OUTPUT_ROOT + "/by_venue/L2_" + venue
         + "/random_" + str(random_number_seed)
         + "/" + results_date
     )
@@ -70,9 +71,9 @@ def _per_venue_output_dir(l2_or_dc: str, venue: str) -> str:
     return path
 
 
-def _matlab_results_dir(l2_or_dc: str, venue: str) -> str:
+def _matlab_results_dir(venue: str) -> str:
     return (
-        CLUSTER_ALGORITHM_BY_VENUE_DIR + "/" + l2_or_dc + "_" + venue
+        CLUSTER_ALGORITHM_BY_VENUE_DIR + "/L2_" + venue
         + "/random_" + str(random_number_seed)
         + "/" + matlab_results_date
     )
@@ -84,25 +85,25 @@ def weekday_or_weekend(day_of_week):
     else:
         return WEEKDAY
 
-def calculate_weekday_weekend_splits(l2_or_dc, venue):
+def calculate_weekday_weekend_splits(venue):
     """Calculates percent of patterns that are weekday vs. weekend for each cluster within a venue type, and saves
     csv and feather files with this info to be used for plotting."""
-    output_dir = _per_venue_output_dir(l2_or_dc, venue)
-    matlab_dir = _matlab_results_dir(l2_or_dc, venue)
+    output_dir = _per_venue_output_dir(venue)
+    matlab_dir = _matlab_results_dir(venue)
 
     overall_venue_df = pd.read_feather(
-        VENUE_DATA_DIR + "/" + l2_or_dc + "_" + venue + "_cleaned.feather"
+        VENUE_DATA_DIR + "/L2_" + venue + "_cleaned.feather"
     )
 
     cluster_df = pd.read_csv(
-        matlab_dir + "/clusters_" + l2_or_dc + "_" + venue + ".csv", header=None
+        matlab_dir + "/clusters_L2_" + venue + ".csv", header=None
     )
 
     cluster_df.columns = [CLUSTER]
 
     #checking to make sure the station/date by row dataframe for given venue and the dataframe matching index to cluster number for given venue are the same length
-    print(l2_or_dc, venue, "overall venue df length:", len(overall_venue_df))
-    print(l2_or_dc, venue, "cluster df length:", len(cluster_df))
+    print(venue, "overall venue df length:", len(overall_venue_df))
+    print(venue, "cluster df length:", len(cluster_df))
     
     assert(len(overall_venue_df) == len(cluster_df))
 
@@ -132,16 +133,14 @@ def calculate_weekday_weekend_splits(l2_or_dc, venue):
         weekday_or_weekend_df.loc[len(weekday_or_weekend_df)] = [cluster, WEEKEND, percent_weekend]
 
     weekday_or_weekend_df.to_csv(
-        output_dir + "/day_type_percentages_" + l2_or_dc + "_" + venue + ".csv", index=False
+        output_dir + "/day_type_percentages_L2_" + venue + ".csv", index=False
     )
     weekday_or_weekend_df.to_feather(
-        output_dir + "/day_type_percentages_" + l2_or_dc + "_" + venue + ".feather"
+        output_dir + "/day_type_percentages_L2_" + venue + ".feather"
     )
 
 
 
 if __name__ == "__main__":
     for venue in L2_venues:
-        calculate_weekday_weekend_splits(L2, venue)
-    for venue in DC_venues:
-        calculate_weekday_weekend_splits(DC, venue)
+        calculate_weekday_weekend_splits(venue)

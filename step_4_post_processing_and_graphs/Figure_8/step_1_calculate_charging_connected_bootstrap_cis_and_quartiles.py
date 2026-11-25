@@ -1,6 +1,6 @@
 # Script to compute bootstrap confidence intervals and 25th/75th percentiles
 # for the average Charging / Connected-Not-Charging / Not-Occupied values
-# used by create_charging_connected_bar_chart.R.
+# used by step_2_create_charging_connected_bar_chart.R.
 #
 # For every (venue, behavior_type, day_type) cell shown in the bar chart:
 #   - Bootstrap CIs: resample per-profile rows with replacement and recompute
@@ -10,13 +10,13 @@
 #     values, stored as fractions (0-1) for the quartile overlay plot.
 #
 # Input feathers come from:
-#   sunplots/sunplot_dfs/<cluster_algorithm>/by_venue/<L2|DC>_<venue>/
-#       random_<seed>/<matlab_results_date>/<L2|DC>_<venue>_with_all_info_complete_patterns_df.feather
+#   ../Figure_7/sunplot_dfs/<cluster_algorithm>/by_venue/L2_<venue>/
+#       random_<seed>/<matlab_results_date>/L2_<venue>_with_all_info_complete_patterns_df.feather
 #
 # Output mirrors the per-venue layout of
-# Figure_7/step_2_create_dfs_for_detailed_cluster_plots.py:
-#   data/<cluster_algorithm>/by_venue/<L2|DC>_<venue>/random_<seed>/<matlab_results_date>/
-#       <L2|DC>_<venue>_charging_connected_bootstrap_cis.{feather,csv}
+# ../Figure_7/step_2_create_dfs_for_detailed_cluster_plots.py:
+#   data/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<matlab_results_date>/
+#       L2_<venue>_charging_connected_bootstrap_cis.{feather,csv}
 # (the same files now also contain q25 / q75 columns)
 #
 # Author: Robin Steuteville
@@ -32,7 +32,6 @@ from scipy import stats
 # ---- User Inputs ----
 # Venues to process. Keep these aligned with the R script's venue_levels.
 L2_VENUES = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
-DC_VENUES = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
 # Number of bootstrap resamples per (venue, behavior_type, day_type) cell.
 N_BOOTSTRAP = 1000
 # Two-sided percentile bounds (95% CI by default).
@@ -43,8 +42,8 @@ CI_HIGH_PERCENTILE = 97.5
 BOOTSTRAP_SEED = 12345
 
 # random_number_seed, cluster_algorithm, and matlab_results_date are shared
-# by every plotting script in graphs_for_paper_may_2026 -- edit them once in
-# current_results_variables.txt and they will propagate everywhere.
+# by every script in step_4_post_processing_and_graphs/ -- edit them once in
+# ../current_results_variables.txt and they will propagate everywhere.
 _current_results_path = Path(__file__).resolve().parents[1] / "current_results_variables.txt"
 _current_results = {}
 for _line in _current_results_path.read_text().splitlines():
@@ -56,18 +55,18 @@ cluster_algorithm = _current_results["cluster_algorithm"]
 matlab_results_date = _current_results["matlab_results_date"]
 
 # Inputs come from the per-venue feather written by
-# Figure_7/step_5_sunplot_matplotlib_wider_inner.py (one row per profile, with
+# ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py (one row per profile, with
 # behavior_type, day_type, percent_0, percent_1, percent_2 columns).
 SUNPLOT_DFS_ROOT = (
     Path(__file__).resolve().parents[1]
-    / "sunplots"
+    / "Figure_7"
     / "sunplot_dfs"
     / cluster_algorithm
     / "by_venue"
 )
 
-# Outputs nest under this script's directory in the same shape as the
-# detailed-cluster-plots data folder.
+# Outputs nest under this script's directory in the same shape as
+# ../Figure_7/data/.
 OUTPUT_ROOT = Path(__file__).resolve().parent / "data" / cluster_algorithm / "by_venue"
 
 # Status labels used by the R script's label_to_status helper.
@@ -76,20 +75,20 @@ OUTPUT_ROOT = Path(__file__).resolve().parent / "data" / cluster_algorithm / "by
 STATUS_LABEL = {0: "NO", 1: "CH", 2: "CNC"}
 
 
-def _input_feather_path(l2_or_dc: str, venue: str) -> Path:
+def _input_feather_path(venue: str) -> Path:
     return (
         SUNPLOT_DFS_ROOT
-        / f"{l2_or_dc}_{venue}"
+        / f"L2_{venue}"
         / f"random_{random_number_seed}"
         / matlab_results_date
-        / f"{l2_or_dc}_{venue}_with_all_info_complete_patterns_df.feather"
+        / f"L2_{venue}_with_all_info_complete_patterns_df.feather"
     )
 
 
-def _output_dir(l2_or_dc: str, venue: str) -> Path:
+def _output_dir(venue: str) -> Path:
     path = (
         OUTPUT_ROOT
-        / f"{l2_or_dc}_{venue}"
+        / f"L2_{venue}"
         / f"random_{random_number_seed}"
         / matlab_results_date
     )
@@ -97,10 +96,10 @@ def _output_dir(l2_or_dc: str, venue: str) -> Path:
     return path
 
 
-def compute_bootstrap_cis(l2_or_dc: str, venue: str) -> pd.DataFrame | None:
-    in_path = _input_feather_path(l2_or_dc, venue)
+def compute_bootstrap_cis(venue: str) -> pd.DataFrame | None:
+    in_path = _input_feather_path(venue)
     if not in_path.exists():
-        print(f"⚠️  Missing input for {l2_or_dc} {venue}: {in_path}. Skipping.")
+        print(f"⚠️  Missing input for L2 {venue}: {in_path}. Skipping.")
         return None
 
     df = pd.read_feather(str(in_path))[
@@ -135,7 +134,6 @@ def compute_bootstrap_cis(l2_or_dc: str, venue: str) -> pd.DataFrame | None:
             # (the three per-row percentages always sum to 100).
             rows.append({
                 "venue": venue,
-                "l2_or_dc": l2_or_dc,
                 "behavior": behavior,
                 "daytype": daytype,
                 "status": status_label,
@@ -170,7 +168,6 @@ def compute_bootstrap_cis(l2_or_dc: str, venue: str) -> pd.DataFrame | None:
             )
             rows.append({
                 "venue": venue,
-                "l2_or_dc": l2_or_dc,
                 "behavior": "Overall",
                 "daytype": daytype_val,
                 "status": status_label,
@@ -183,17 +180,17 @@ def compute_bootstrap_cis(l2_or_dc: str, venue: str) -> pd.DataFrame | None:
             })
 
     out_df = pd.DataFrame(rows)
-    out_dir = _output_dir(l2_or_dc, venue)
-    out_df.to_feather(str(out_dir / f"{l2_or_dc}_{venue}_charging_connected_bootstrap_cis.feather"))
+    out_dir = _output_dir(venue)
+    out_df.to_feather(str(out_dir / f"L2_{venue}_charging_connected_bootstrap_cis.feather"))
     out_df.to_csv(
-        str(out_dir / f"{l2_or_dc}_{venue}_charging_connected_bootstrap_cis.csv"),
+        str(out_dir / f"L2_{venue}_charging_connected_bootstrap_cis.csv"),
         index=False,
     )
-    print(f"✅ Wrote bootstrap CIs for {l2_or_dc} {venue} ({len(out_df)} rows) -> {out_dir}")
+    print(f"✅ Wrote bootstrap CIs for L2 {venue} ({len(out_df)} rows) -> {out_dir}")
     return out_df
 
 
-def compute_cross_venue_stats(l2_or_dc: str, venues: list[str]) -> pd.DataFrame | None:
+def compute_cross_venue_stats(venues: list[str]) -> pd.DataFrame | None:
     """Compute per-behavior Overall-venue stats and the Overall/Overall cell.
 
     Pools all venues' per-profile feathers by (behavior_type, day_type) to
@@ -203,7 +200,7 @@ def compute_cross_venue_stats(l2_or_dc: str, venues: list[str]) -> pd.DataFrame 
     """
     dfs = []
     for venue in venues:
-        in_path = _input_feather_path(l2_or_dc, venue)
+        in_path = _input_feather_path(venue)
         if in_path.exists():
             venue_df = pd.read_feather(str(in_path))[
                 ["behavior_type", "day_type", "percent_0", "percent_1", "percent_2"]
@@ -211,7 +208,7 @@ def compute_cross_venue_stats(l2_or_dc: str, venues: list[str]) -> pd.DataFrame 
             dfs.append(venue_df)
 
     if not dfs:
-        print(f"\u26a0\ufe0f  No input data found for {l2_or_dc} cross-venue stats. Skipping.")
+        print("\u26a0\ufe0f  No input data found for L2 cross-venue stats. Skipping.")
         return None
 
     combined_df = pd.concat(dfs, ignore_index=True)
@@ -240,7 +237,6 @@ def compute_cross_venue_stats(l2_or_dc: str, venues: list[str]) -> pd.DataFrame 
             )
             rows.append({
                 "venue": "Overall",
-                "l2_or_dc": l2_or_dc,
                 "behavior": behavior,
                 "daytype": daytype,
                 "status": status_label,
@@ -272,7 +268,6 @@ def compute_cross_venue_stats(l2_or_dc: str, venues: list[str]) -> pd.DataFrame 
             )
             rows.append({
                 "venue": "Overall",
-                "l2_or_dc": l2_or_dc,
                 "behavior": "Overall",
                 "daytype": daytype_val,
                 "status": status_label,
@@ -287,19 +282,16 @@ def compute_cross_venue_stats(l2_or_dc: str, venues: list[str]) -> pd.DataFrame 
     out_df = pd.DataFrame(rows)
     out_dir = OUTPUT_ROOT.parent / "overall"
     out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"{l2_or_dc}_overall_charging_connected_bootstrap_cis"
+    stem = "L2_overall_charging_connected_bootstrap_cis"
     out_df.to_feather(str(out_dir / f"{stem}.feather"))
     out_df.to_csv(str(out_dir / f"{stem}.csv"), index=False)
-    print(f"\u2705 Wrote cross-venue Overall bootstrap CIs for {l2_or_dc} ({len(out_df)} rows) -> {out_dir}")
+    print(f"\u2705 Wrote cross-venue Overall bootstrap CIs for L2 ({len(out_df)} rows) -> {out_dir}")
     return out_df
 
 
 if __name__ == "__main__":
     for venue in L2_VENUES:
-        compute_bootstrap_cis("L2", venue)
-    compute_cross_venue_stats("L2", L2_VENUES)
-    for venue in DC_VENUES:
-        compute_bootstrap_cis("DC", venue)
-    compute_cross_venue_stats("DC", DC_VENUES)
+        compute_bootstrap_cis(venue)
+    compute_cross_venue_stats(L2_VENUES)
 
 # %%

@@ -278,29 +278,25 @@ if __name__ == "__main__":
     os.makedirs(BASIC_OUTPUT_DIR, exist_ok=True)
     OUTPUT_DIR = BASIC_OUTPUT_DIR + DATE + "/"
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    # use much smaller L2 and DC datasets if Test set to True
+    # use a much smaller L2 dataset if Test set to True
     TEST = False
     TEST_FILE_NAME_ADD_ON = ""
     if TEST:
         TEST_FILE_NAME_ADD_ON = "test_"
     TIMEFRAME_TAG = f"{YEAR_RANGE_START}_through_{YEAR_RANGE_END}"
     L2_OUTPUT_FILE = "L2_pattern_analysis_df_" + TIMEFRAME_TAG + "_" + TEST_FILE_NAME_ADD_ON + DATE
-    DC_OUTPUT_FILE = "DC_pattern_analysis_df_" + TIMEFRAME_TAG + "_" + TEST_FILE_NAME_ADD_ON + DATE
 
-    # loading initial dataframes
+    # loading initial dataframe
     # Datasets produced by step_1_additional_session_data_cleaning/.
     MID_DATA_DIR = os.path.join(
         DATA_ROOT, "step_1_additional_session_data_cleaning", "mid_creation_data", MID_DATA_DATE
     )
     L2_df = pd.read_feather(os.path.join(MID_DATA_DIR, "L2_df_pattern_analysis_" + MID_DATA_DATE + ".feather"))
-    DC_df = pd.read_feather(os.path.join(MID_DATA_DIR, "DC_df_pattern_analysis_" + MID_DATA_DATE + ".feather"))
     # Restrict to the configured year range (inclusive).
     L2_df = L2_df[(L2_df[YEAR_COLUMN] >= YEAR_RANGE_START) & (L2_df[YEAR_COLUMN] <= YEAR_RANGE_END)]
-    DC_df = DC_df[(DC_df[YEAR_COLUMN] >= YEAR_RANGE_START) & (DC_df[YEAR_COLUMN] <= YEAR_RANGE_END)]
-    print(f"Filtered to years {YEAR_RANGE_START}-{YEAR_RANGE_END} -- L2 rows: {len(L2_df)}, DC rows: {len(DC_df)}")
+    print(f"Filtered to years {YEAR_RANGE_START}-{YEAR_RANGE_END} -- L2 rows: {len(L2_df)}")
     if TEST:
         L2_df = L2_df.sample(n=20000, random_state = 3)
-        DC_df = DC_df.sample(n=20000, random_state = 3)
 
     #%%
     # getting rid of sessions that don't have charging minutes and creating a
@@ -309,16 +305,15 @@ if __name__ == "__main__":
     # form (0-24.0) in order to easily work with them
     # splitting up rows that are over multiple days (i.e., include 12am)
     #
-    # To keep peak memory low we process each dataset (L2 / DC) one at a time
-    # AND, within each dataset, process one year at a time. Per-year output
+    # To keep peak memory low we process one year at a time. Per-year output
     # feathers are written to a "by_year" subfolder, then merged at the end
-    # into a single combined feather for each dataset.
+    # into a single combined feather.
     pre_cleaning_lengths = {}
     post_cleaning_lengths = {}
     BY_YEAR_DIR = os.path.join(OUTPUT_DIR, "by_year")
     os.makedirs(BY_YEAR_DIR, exist_ok=True)
 
-    dataset_specs = [('L2', 'L2_df'), ('DC', 'DC_df')]
+    dataset_specs = [('L2', 'L2_df')]
     per_dataset_year_files = {df_name: {"pre_split": [], "post_split": []}
                               for df_name, _ in dataset_specs}
 
@@ -326,10 +321,7 @@ if __name__ == "__main__":
         full_df = locals()[var_name]
         # Remove the module-level reference so the only live reference is
         # `full_df`.
-        if var_name == 'L2_df':
-            del L2_df
-        else:
-            del DC_df
+        del L2_df
         gc.collect()
 
         pre_cleaning_lengths[df_name] = len(full_df)
@@ -379,17 +371,12 @@ if __name__ == "__main__":
 
     L2_df_lenth_pre_cleaning = pre_cleaning_lengths['L2']
     L2_df_lenth_post_cleaning = post_cleaning_lengths['L2']
-    DC_df_lenth_pre_cleaning = pre_cleaning_lengths['DC']
-    DC_df_lenth_post_cleaning = post_cleaning_lengths['DC']
     print("L2 df pre-cleaning lenth:", L2_df_lenth_pre_cleaning)
     print("L2 df post-cleaning lenth:", L2_df_lenth_post_cleaning)
-    print("DC df pre-cleaning lenth:", DC_df_lenth_pre_cleaning)
-    print("DC df post-cleaning lenth:", DC_df_lenth_post_cleaning)
 
     #%%
-    # Merge per-year feathers into one combined feather per dataset (and per
-    # stage: pre-split and post-split). Each merge is done one dataset at a
-    # time so we never hold both L2 and DC in memory simultaneously.
+    # Merge per-year feathers into one combined feather per stage (pre-split
+    # and post-split).
     def _merge_year_feathers(paths, output_path):
         if not paths:
             print(f"  (no per-year files to merge for {output_path})")

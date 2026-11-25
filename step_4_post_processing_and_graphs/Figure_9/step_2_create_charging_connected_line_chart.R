@@ -7,7 +7,7 @@
 # each subplot.
 #
 # Workflow:
-#   1. Run calculate_charging_connected_hourly_fractions.py to produce the
+#   1. Run step_1_calculate_charging_connected_hourly_fractions.py to produce the
 #      per-venue and overall CSV/feather files under data/.
 #   2. Source this script (or run via Rscript) to produce the JPEG output.
 #
@@ -19,10 +19,10 @@ require("rstudioapi")
 current_path <- getActiveDocumentContext()$path
 setwd(dirname(current_path))
 
-## ---- User inputs ----
-l2_or_dc <- "L2"
-
 # ---- Shared configuration ----
+# random_number_seed, cluster_algorithm, and matlab_results_date are shared
+# by every script in step_4_post_processing_and_graphs/ -- they live in
+# ../current_results_variables.txt.
 read_current_results_variables <- function() {
   txt_path <- normalizePath(
     file.path(dirname(current_path), "..", "current_results_variables.txt"),
@@ -61,11 +61,7 @@ venue_labels <- c(
   "Travel"   = "Travel",
   "Overall"  = "Overall"
 )
-behavior_levels <- if (l2_or_dc == "L2") {
-  c("Early Morning", "Extended Early Morning", "Morning", "All Day", "Evening", "Extended Evening", "Overnight", "Always Connected", "Sparse", "Overall")
-} else {
-  c("Low-frequency Sparse", "High-frequency Sparse", "Unclassified", "Overall")
-}
+behavior_levels <- c("Early Morning", "Extended Early Morning", "Morning", "All Day", "Evening", "Extended Evening", "Overnight", "Always Connected", "Sparse", "Overall")
 
 # Display labels for the behavior strip headings: insert a newline after every
 # word so multi-word headings (e.g. "Extended Early Morning") stack vertically
@@ -116,17 +112,17 @@ plot_theme <- function() {
 venue_data_path <- function(venue) {
   file.path(
     "data", cluster_algorithm, "by_venue",
-    paste0(l2_or_dc, "_", venue),
+    paste0("L2_", venue),
     paste0("random_", random_number_seed),
     results_date,
-    paste0(l2_or_dc, "_", venue, "_charging_connected_hourly_fractions.csv")
+    paste0("L2_", venue, "_charging_connected_hourly_fractions.csv")
   )
 }
 
 overall_data_path <- function() {
   file.path(
     "data", cluster_algorithm, "overall",
-    paste0(l2_or_dc, "_overall_charging_connected_hourly_fractions.csv")
+    "L2_overall_charging_connected_hourly_fractions.csv"
   )
 }
 
@@ -143,7 +139,7 @@ all_venue_data <- purrr::map_dfr(data_venue_levels, function(venue) {
 if (nrow(all_venue_data) == 0L) {
   stop(paste0(
     "No per-venue hourly fractions found. ",
-    "Run calculate_charging_connected_hourly_fractions.py first."
+    "Run step_1_calculate_charging_connected_hourly_fractions.py first."
   ))
 }
 

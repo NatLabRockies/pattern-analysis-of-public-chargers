@@ -1,7 +1,7 @@
 % Script for doing pattern clustering analysis using k-means clustering on the Walsh Hadamard Transform of the data.
 % Note that this script is for doing clustering with all columns of transformed data (including those that are meaningless).
-% K-means with a random_number_see of 500 is the defaut used for the paper results, although comparisons with other random seeds and using
-% k-medoids and potentially other clustering methods are also run for comparison to show analysis robustness. 
+% K-means with a random_number_seed of 1 is the default used for the paper results, although comparisons with
+% other random seeds are also run to show analysis robustness.
 %
 % Author: Robin Steuteville
 % Contact: Robin.Steuteville@nlr.gov
@@ -9,47 +9,21 @@
 close all
 
 %% User Inputs
-% L2 and DC venues to iterate through and produce results for
-L2_venues = {};
-DC_venues = {};
-% L2_venues = {'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel', 'Business'};
-% DC_venues = {'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel', 'Business'};
-% Year range (inclusive) for the DC-only "recent years" analysis. Must match
-% DC_analysis_start_year / DC_analysis_end_year in
-% step_3_clean_and_create_data_for_matlab.py, since they determine the input
-% csv filenames (e.g. DC_cleaned_2022_2023.csv, DC_2022_2023_<label>_cleaned.csv).
-DC_analysis_start_year = 2020;
-DC_analysis_end_year = 2023;
-% if true, also run a pattern analysis on the overall DC sessions from the
-% configured year range (uses the DC_cleaned_<year_label>.csv produced by step_1).
-run_overall_dc_analysis = true;
-% if true, also run pattern analyses on the year-range DC sessions split by
-% rated power level (uses the DC_<year_label>_<label>_cleaned.csv files
-% produced by step_1's power_level_data output). Labels must match
-% DC_POWER_LABELS in step_3_clean_and_create_data_for_matlab.py.
-run_dc_power_level_analysis = true;
-DC_power_levels = {'20_50', '50_100', '100_250', '250_plus'};
-% DC_power_levels = {'20_50'};
+% L2 venues to iterate through and produce results for
+L2_venues = {'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel', 'Business'};
 % seed used to determine k-means clustering algorithm starting point
 % note that for large datasets changing this should not drastically
 % change the number of shape of clusters, but for smaller datasets
 % changing this could drastically change the resulting number and shape
 % of clusters
-random_number_seed = 1; % DEFAULT: 500
+random_number_seed = 1; % DEFAULT: 1
 % number of times to repeat clustering with different initial conditions
 % for final clustering runs (not elbow tests)
 num_replicates = 20;
+% date stamp of the venue_data folder written by
+% ../step_1_prep_profile_data_for_matlab_pattern_analysis/step_2_clean_and_create_data_for_matlab.py
 input_date = "06_10_2026";
 output_date = string(datetime("today", "Format", "MM_dd_yyyy"));
-
-% Year-range label used in DC csv/output filenames (e.g. "2022_2023", or
-% just "2022" if start == end). Mirrors the year_label built by step_1's
-% step_3_clean_and_create_data_for_matlab.py.
-if DC_analysis_start_year == DC_analysis_end_year
-   DC_year_label = string(DC_analysis_start_year);
-else
-   DC_year_label = append(string(DC_analysis_start_year), '_', string(DC_analysis_end_year));
-end
 
 rng(random_number_seed)
 
@@ -58,47 +32,19 @@ disp("Starting L2")
 for k = 1:numel(L2_venues)
    disp(L2_venues{k})
    disp("Starting!")
-   pattern_analysis('L2', L2_venues{k}, random_number_seed, num_replicates, output_date, input_date, false, false, DC_year_label);
+   pattern_analysis(L2_venues{k}, random_number_seed, num_replicates, output_date, input_date);
    disp("Finished!")
 end
 disp("L2 Finished!")
 
-disp("Starting DC")
-for k = 1:numel(DC_venues)
-   pattern_analysis('DC', DC_venues{k}, random_number_seed, num_replicates, output_date, input_date, false, false, DC_year_label);
-end
-disp("DC finished!")
+function [] = pattern_analysis(venue, random_number_seed, num_replicates, output_date, input_date)
 
-if run_overall_dc_analysis
-   disp(append("Starting overall DC (", DC_year_label, ")"))
-   pattern_analysis('DC', append('overall_', DC_year_label), random_number_seed, num_replicates, output_date, input_date, true, false, DC_year_label);
-   disp("Overall DC finished!")
-end
-
-if run_dc_power_level_analysis
-   disp(append("Starting DC by power level (", DC_year_label, ")"))
-   for k = 1:numel(DC_power_levels)
-      disp(DC_power_levels{k})
-      pattern_analysis('DC', DC_power_levels{k}, random_number_seed, num_replicates, output_date, input_date, false, true, DC_year_label);
-   end
-   disp("DC by power level finished!")
-end
-
-function [] = pattern_analysis(l2_or_dc, venue, random_number_seed, num_replicates, output_date, input_date, overall_dc, dc_power_level, dc_year_label)
-
-   % Path to the venue csvs produced by step_1_prep_profile_data_for_matlab_pattern_analysis.
+   % Path to the venue csvs produced by
+   % ../step_1_prep_profile_data_for_matlab_pattern_analysis/step_2_clean_and_create_data_for_matlab.py.
    % Relative to this script's directory (run MATLAB from that directory, as the
    % output dir paths below are also relative).
    venue_data_dir = '../step_1_prep_profile_data_for_matlab_pattern_analysis/venue_data/';
-   overall_data_dir = '../step_1_prep_profile_data_for_matlab_pattern_analysis/overall_data/';
-   power_level_data_dir = '../step_1_prep_profile_data_for_matlab_pattern_analysis/power_level_data/';
-   if overall_dc
-      filename = append(overall_data_dir, input_date, '/DC_cleaned_', dc_year_label, '.csv');
-   elseif dc_power_level
-      filename = append(power_level_data_dir, input_date, '/DC_', dc_year_label, '_', venue, '_cleaned.csv');
-   else
-      filename = append(venue_data_dir, input_date, '/', l2_or_dc, '_', venue, '_cleaned.csv');
-   end
+   filename = append(venue_data_dir, input_date, '/L2_', venue, '_cleaned.csv');
    
    AD = readmatrix(filename, 'Delimiter', ',');
 
@@ -106,28 +52,12 @@ function [] = pattern_analysis(l2_or_dc, venue, random_number_seed, num_replicat
    % determin k-means number of clusters
    max_k_clusters = 15; 
 
-   % dir_path = 'pattern_analysis_results/' + l2_or_dc + '_' + venue + '/random_' + randome_number_seed + '/';
-
    % All outputs (plots + data) go under
-   % k_means/by_venue/<L2|DC>_<venue>/random_<seed>/<output_date>/, or
-   % k_means/overall_DC/random_<seed>/<output_date>/ when overall_dc is true.
-   if overall_dc
-      output_base = append('k_means/overall_DC/random_', string(random_number_seed), '/', output_date, '/');
-      paper_plot_dir_path = append('../../../step_4_post_processing_and_graphs/graphs_for_paper_may_2026/elbow_test/k_means/overall_DC/random_', string(random_number_seed), '/', output_date, '/');
-   elseif dc_power_level
-      output_base = append('k_means/by_dc_power_level/DC_', venue, '/random_', string(random_number_seed), '/', output_date, '/');
-      paper_plot_dir_path = append('../../../step_4_post_processing_and_graphs/graphs_for_paper_may_2026/elbow_test/k_means/by_dc_power_level/DC_', venue, '/random_', string(random_number_seed), '/', output_date, '/');
-   else
-      output_base = append('k_means/by_venue/', l2_or_dc, '_', venue, '/random_', string(random_number_seed), '/', output_date, '/');
-      paper_plot_dir_path = append('../../../step_4_post_processing_and_graphs/graphs_for_paper_may_2026/elbow_test/k_means/by_venue/', l2_or_dc, '_', venue, '/random_', string(random_number_seed), '/', output_date, '/');
-   end
+   % k_means/by_venue/L2_<venue>/random_<seed>/<output_date>/
+   output_base = append('k_means/by_venue/L2_', venue, '/random_', string(random_number_seed), '/', output_date, '/');
    plot_dir_path = output_base;
    data_dir_path = output_base;
 
-   % A copy of the elbow-test plot is also written to step_4's paper-graphs
-   % folder so it shows up alongside the other figures used in the paper.
-   % Path is relative to this script's directory.
-   
    % make plot_dir_path and _data_dir_path if they don't exist
    if isfolder(plot_dir_path) == false
       mkdir(plot_dir_path)
@@ -135,10 +65,6 @@ function [] = pattern_analysis(l2_or_dc, venue, random_number_seed, num_replicat
 
    if isfolder(data_dir_path) == false
       mkdir(data_dir_path)
-   end
-
-   if isfolder(paper_plot_dir_path) == false
-      mkdir(paper_plot_dir_path)
    end
 
    % AD = AD{:,:};
@@ -190,11 +116,10 @@ function [] = pattern_analysis(l2_or_dc, venue, random_number_seed, num_replicat
    xlabel('Number of clusters', 'FontSize', 20)
    ylabel('Sum of all distances to centroid within each cluster', 'FontSize', 20)
    set(gca, 'FontSize', 16)  % tick label size
-   saveas(elbow_test_figure, append(plot_dir_path, 'kmeans_elbow_test_', l2_or_dc, '_', venue),'jpeg')
-   saveas(elbow_test_figure, append(paper_plot_dir_path, 'kmeans_elbow_test_', l2_or_dc, '_', venue),'jpeg')
+   saveas(elbow_test_figure, append(plot_dir_path, 'kmeans_elbow_test_L2_', venue),'jpeg')
    close(elbow_test_figure);
 
-   costcurve_filename = append(data_dir_path, 'kmeans_elbow_test_', l2_or_dc, '_', venue, '.csv');
+   costcurve_filename = append(data_dir_path, 'kmeans_elbow_test_L2_', venue, '.csv');
    writematrix(D, costcurve_filename);
 
    % First Clustering
@@ -496,14 +421,14 @@ function [] = pattern_analysis(l2_or_dc, venue, random_number_seed, num_replicat
 
    % writing csvs just to keep a check no need in final program
 
-   clusters_filename = append(data_dir_path, 'clusters_', l2_or_dc, '_', venue, '.csv');
+   clusters_filename = append(data_dir_path, 'clusters_L2_', venue, '.csv');
    writematrix(idx, clusters_filename);
 
    % Last step inverse WH transform 
 
    %use inverse WH transform to get composite pattern for cluste
    I = ifwht(C');
-   inverse_filename = append(data_dir_path, 'inverse_', l2_or_dc, '_', venue, '.csv');
+   inverse_filename = append(data_dir_path, 'inverse_L2_', venue, '.csv');
    writematrix(I, inverse_filename);
 end
 

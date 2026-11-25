@@ -1,8 +1,7 @@
 # Geographic plots:
-#   Panel A – number of charging station daily profiles (from study data)
-#   Panel B – number of AFDC EV charging stations (Dec 31 2025)
-# One combined figure per charger level (L2, DC) saved as
-#   {level}_combined_profiles_and_stations.png
+#   Panel A – number of L2 charging station daily profiles (from study data)
+#   Panel B – number of AFDC L2 EV charging stations (Dec 31 2025)
+# One combined figure saved as L2_combined_profiles_and_stations.png
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -25,9 +24,10 @@ from matplotlib.colors import LogNorm
 
 
 # Pull profile_data_date from the shared current_results file so this script
-# reads the same state-count csvs that create_state_and_year_count_dfs.py just
-# produced.
+# reads the same state-count csv that step_1_state_yearly_and_total_counts.py
+# just produced.
 SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parents[1]
 _current_results_path = (SCRIPT_DIR / ".." / "current_results_variables.txt").resolve()
 _current_results = {}
 for _line in _current_results_path.read_text().splitlines():
@@ -37,9 +37,9 @@ for _line in _current_results_path.read_text().splitlines():
 profile_data_date = _current_results["profile_data_date"]
 
 DATE = dt.datetime.today().strftime("%m_%d_%y")
-SAVE_DIR = DATE
-if not os.path.exists(DATE):
-    os.makedirs(DATE)
+SAVE_DIR = os.path.join(SCRIPT_DIR, DATE)
+if not os.path.exists(SAVE_DIR):
+    os.makedirs(SAVE_DIR)
 
 # how to do this:
 # https://medium.com/@alex_44314/use-python-geopandas-to-make-a-us-map-with-alaska-and-hawaii-39a9f5c222c6
@@ -59,18 +59,20 @@ state_abbreviation_map = {
     'West Virginia': 'WV', 'Wisconsin': 'WI', 'Wyoming': 'WY'
 }
 
+# External downloads (not included in this repo): the AFDC station locator
+# historical-day export and the US Census cartographic boundary shapefile.
 AFDC_PATH = (
-    SCRIPT_DIR / ".." / "afdc_station_locator_calculations" / "afdc_station_locator_data"
+    REPO_ROOT / "source_data" / "afdc_station_locator"
     / "alt_fuel_stations_historical_day (Dec 31 2025).csv"
-).resolve()
+)
 
-# 50 states + DC (territories excluded from the station visual)
+# 50 states + DC (District of Columbia); territories excluded from the station visual
 VALID_STATES = set(state_abbreviation_map.values()) | {'DC'}
 
 hfont = {'fontname': 'Helvetica'}
 
-# ---- Load shapefile once (re-used for both levels) ----
-BASE_GDF = gpd.read_file(SCRIPT_DIR / "geographic_map" / "cb_2018_us_state_500k")
+# ---- Load shapefile ----
+BASE_GDF = gpd.read_file(REPO_ROOT / "source_data" / "geographic_map" / "cb_2018_us_state_500k")
 
 
 def _draw_choropleth(parent_fig, gdf_data, variable, vmax, cbar_label):
@@ -159,10 +161,10 @@ def _add_panel_label(img, label):
     return img
 
 
-# ---- Pre-compute AFDC station counts by level ----
+# ---- Pre-compute AFDC L2 station counts ----
 afdc_raw = pd.read_csv(
     AFDC_PATH, low_memory=False,
-    usecols=['State', 'EV Level2 EVSE Num', 'EV DC Fast Count']
+    usecols=['State', 'EV Level2 EVSE Num']
 )
 
 def _afdc_station_counts(afdc_df, evse_col):
@@ -180,72 +182,62 @@ def _afdc_station_counts(afdc_df, evse_col):
             counts.loc[len(counts)] = [abbr, 0]
     return counts
 
-afdc_by_level = {
-    'L2': _afdc_station_counts(afdc_raw, 'EV Level2 EVSE Num'),
-    'DC': _afdc_station_counts(afdc_raw, 'EV DC Fast Count'),
-}
-afdc_cbar_label = {
-    'L2': 'Number of L2\ncharging stations',
-    'DC': 'Number of DC fast\ncharging stations',
-}
+afdc_station_counts = _afdc_station_counts(afdc_raw, 'EV Level2 EVSE Num')
+afdc_cbar_label = 'Number of L2\ncharging stations'
 
 
-# ---- Main loop ----
-for level in ['L2', 'DC']:
-    # --- Panel A: daily profile counts ---
-    csv_file_location = (
-        SCRIPT_DIR / ".." / "counts_and_stats_for_paper" / "data" / profile_data_date
-        / f"{level}_state_counts_used_in_analysis.csv"
-    ).resolve()
+# ---- Main ----
+# --- Panel A: daily profile counts ---
+csv_file_location = SCRIPT_DIR / "data" / profile_data_date / "L2_state_counts.csv"
 
-    df = pd.read_csv(csv_file_location)
-    df.columns = ['state', 'number_of_charging_profiles']
-    df['state'] = df['state'].map(state_abbreviation_map)
-    for abbr in state_abbreviation_map.values():
-        if abbr not in df['state'].values:
-            df.loc[len(df)] = [abbr, 0]
+df = pd.read_csv(csv_file_location)[['state', 'count']]
+df.columns = ['state', 'number_of_charging_profiles']
+df['state'] = df['state'].map(state_abbreviation_map)
+for abbr in state_abbreviation_map.values():
+    if abbr not in df['state'].values:
+        df.loc[len(df)] = [abbr, 0]
 
-    profile_gdf = BASE_GDF.merge(df, left_on='STUSPS', right_on='state')
-    profile_vmax = profile_gdf['number_of_charging_profiles'].max()
+profile_gdf = BASE_GDF.merge(df, left_on='STUSPS', right_on='state')
+profile_vmax = profile_gdf['number_of_charging_profiles'].max()
 
-    # --- Panel B: AFDC station counts (level-matched) ---
-    station_gdf = BASE_GDF.merge(afdc_by_level[level], left_on='STUSPS', right_on='state')
-    station_vmax = station_gdf['number_of_stations'].max()
+# --- Panel B: AFDC L2 station counts ---
+station_gdf = BASE_GDF.merge(afdc_station_counts, left_on='STUSPS', right_on='state')
+station_vmax = station_gdf['number_of_stations'].max()
 
-    # --- Individual figure A (profiles) ---
-    fig_a = plt.figure(figsize=(18, 14))
-    _draw_choropleth(
-        fig_a, profile_gdf, 'number_of_charging_profiles',
-        profile_vmax, 'Number of charging\nstation daily profiles'
-    )
-    path_a = os.path.join(SAVE_DIR, f'{level}_daily_charging_profiles_by_state.png')
-    fig_a.savefig(path_a, dpi=DPI, bbox_inches='tight')
-    img_a = _fig_to_pil(fig_a)
-    plt.close(fig_a)
-    print(f"Saved {path_a}")
+# --- Individual figure A (profiles) ---
+fig_a = plt.figure(figsize=(18, 14))
+_draw_choropleth(
+    fig_a, profile_gdf, 'number_of_charging_profiles',
+    profile_vmax, 'Number of charging\nstation daily profiles'
+)
+path_a = os.path.join(SAVE_DIR, 'L2_daily_charging_profiles_by_state.png')
+fig_a.savefig(path_a, dpi=DPI, bbox_inches='tight')
+img_a = _fig_to_pil(fig_a)
+plt.close(fig_a)
+print(f"Saved {path_a}")
 
-    # --- Individual figure B (station counts) ---
-    fig_b = plt.figure(figsize=(18, 14))
-    _draw_choropleth(
-        fig_b, station_gdf, 'number_of_stations',
-        station_vmax, afdc_cbar_label[level]
-    )
-    path_b = os.path.join(SAVE_DIR, f'{level}_station_counts_by_state.png')
-    fig_b.savefig(path_b, dpi=DPI, bbox_inches='tight')
-    img_b = _fig_to_pil(fig_b)
-    plt.close(fig_b)
-    print(f"Saved {path_b}")
+# --- Individual figure B (station counts) ---
+fig_b = plt.figure(figsize=(18, 14))
+_draw_choropleth(
+    fig_b, station_gdf, 'number_of_stations',
+    station_vmax, afdc_cbar_label
+)
+path_b = os.path.join(SAVE_DIR, 'L2_station_counts_by_state.png')
+fig_b.savefig(path_b, dpi=DPI, bbox_inches='tight')
+img_b = _fig_to_pil(fig_b)
+plt.close(fig_b)
+print(f"Saved {path_b}")
 
-    # --- Combined figure: pixel-stack A and B, add labels ---
-    # Using PIL guarantees zero extra whitespace between panels; each image
-    # is already tight-trimmed so the maps sit flush against each other.
-    img_a_labeled = _add_panel_label(img_a, 'A')
-    img_b_labeled = _add_panel_label(img_b, 'B')
-    w = max(img_a_labeled.width, img_b_labeled.width)
-    combined = Image.new('RGB', (w, img_a_labeled.height + img_b_labeled.height), 'white')
-    combined.paste(img_a_labeled, (0, 0))
-    combined.paste(img_b_labeled, (0, img_a_labeled.height))
-    out_path = os.path.join(SAVE_DIR, f'{level}_combined_profiles_and_stations.png')
-    combined.save(out_path)
-    print(f"Saved {out_path}")
+# --- Combined figure: pixel-stack A and B, add labels ---
+# Using PIL guarantees zero extra whitespace between panels; each image
+# is already tight-trimmed so the maps sit flush against each other.
+img_a_labeled = _add_panel_label(img_a, 'A')
+img_b_labeled = _add_panel_label(img_b, 'B')
+w = max(img_a_labeled.width, img_b_labeled.width)
+combined = Image.new('RGB', (w, img_a_labeled.height + img_b_labeled.height), 'white')
+combined.paste(img_a_labeled, (0, 0))
+combined.paste(img_b_labeled, (0, img_a_labeled.height))
+out_path = os.path.join(SAVE_DIR, 'L2_combined_profiles_and_stations.png')
+combined.save(out_path)
+print(f"Saved {out_path}")
 

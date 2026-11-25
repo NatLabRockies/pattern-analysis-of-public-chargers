@@ -1,6 +1,6 @@
 """
 @Author: Robin Steuteville
-Objective: Utililities for additional pattern analysis cleaning of sessions data
+Objective: Utilities for additional pattern analysis cleaning of sessions data
     (prior to reorganizing for pattern analysis)
 Date: November 2026
 Contact: Robin.Steuteville@nlr.gov
@@ -32,10 +32,8 @@ LAT_LON_DECIMAL_PLACES = 4
 # date
 DATE = dt.datetime.now().strftime("%m_%d_%Y")
 
-# directories
-MID_DATA_CREATION_DIR = "mid_creation_data/" + DATE
-if not os.path.exists(MID_DATA_CREATION_DIR):
-    os.makedirs(MID_DATA_CREATION_DIR)
+# directories (relative to the step_1_additional_session_data_cleaning folder)
+MID_DATA_CREATION_DIR = os.path.join("mid_creation_data", DATE)
 
 # databases
 EVW = 'EVW'

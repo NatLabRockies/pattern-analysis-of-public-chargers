@@ -32,7 +32,7 @@ library(grid)
 library(ggpubr)
 
 # Date-stamped folder written by
-# create_dfs_for_example_profile_and_transformed_version.py. Update to
+# step_1_create_dfs_for_example_profile_and_transformed_version.py. Update to
 # match the run whose example_patterns.csv should be plotted.
 data_date <- "07_17_2026"
 

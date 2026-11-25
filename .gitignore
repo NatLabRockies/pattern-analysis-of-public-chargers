@@ -14,7 +14,8 @@
 *.h5
 *.hdf5
 
-# Source / cleaned input data directories
+# Source / cleaned input data directories (source_data/ also holds the
+# separately downloaded AFDC station locator export and Census shapefile)
 source_data/
 cleaned_session_dfs/
 
@@ -23,27 +24,17 @@ mid_creation_data/
 output_split_session_data/
 output_pattern_analysis_df/
 step_1_list_of_stations_and_venues/
-step_2_list_of_stations_and_power_levels/
 overall_data/
 venue_data/
-power_level_data/
 k_means/
-pattern_analysis_results/
 sunplot_dfs/
 cluster_behavior_type/
-detailed_cluster_plots/
-counts_and_stats_for_paper/
-afdc_station_locator_calculations/
-elbow_test/
 data/
 plots/
 
 # Date-stamped output folders (MM_DD_YYYY and MM_DD_YY)
 [0-9][0-9]_[0-9][0-9]_[0-9][0-9][0-9][0-9]/
 [0-9][0-9]_[0-9][0-9]_[0-9][0-9]/
-
-# Geographic shapefiles (downloaded separately)
-geographic_map/
 
 # ---------------------------------------------------------------------------
 # Environment / tooling

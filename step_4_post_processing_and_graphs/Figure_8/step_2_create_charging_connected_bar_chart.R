@@ -10,12 +10,10 @@ current_path <- getActiveDocumentContext()$path
 setwd(dirname(current_path))
 
 ## user inputs
-l2_or_dc <- "L2"
-
-# random_number_seed, cluster_algorithm, and matlab_results_date are shared by every plotting
-# script in graphs_for_paper_may_2026/ -- they live in
-# current_results_variables.txt at the root of that folder. Read them here so
-# Python and R always agree on which MATLAB run is being post-processed.
+# random_number_seed, cluster_algorithm, and matlab_results_date are shared by
+# every script in step_4_post_processing_and_graphs/ -- they live in
+# ../current_results_variables.txt. Read them here so Python and R always
+# agree on which MATLAB run is being post-processed.
 read_current_results_variables <- function() {
   txt_path <- normalizePath(
     file.path(dirname(current_path), "..", "current_results_variables.txt"),
@@ -35,8 +33,9 @@ read_current_results_variables <- function() {
 .current_results <- read_current_results_variables()
 random_number_seed <- .current_results$random_number_seed
 cluster_algorithm <- .current_results$cluster_algorithm
-# Date stamp of the per-venue sunplot CSVs written by the sunplot Python
-# scripts (mirrors `matlab_results_date` there).
+# Date stamp of the per-venue sunplot CSVs written by
+# ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py (mirrors
+# `matlab_results_date` there).
 results_date <- .current_results$matlab_results_date
 
 # Toggle between percent stacks and actual values
@@ -85,7 +84,7 @@ if (!(file.exists(output_dir))) {
 
 # ---------
 # EVSE behavior grid by venue (CH / CNC / NO)
-# Reads each venue's CSV from its own folder (same as your working script)
+# Reads each venue's sunplot CSV from ../Figure_7/sunplot_dfs/
 # ---------
 
 library(tidyverse)
@@ -128,17 +127,17 @@ label_to_status <- function(label) {
   )
 }
 
-# Build full file path for a given venue. Mirrors the sunplot Python scripts'
-# output structure:
-#   sunplots/sunplot_dfs/<cluster_algorithm>/by_venue/<L2|DC>_<venue>/random_<seed>/<results_date>/<venue>_sunplot_df.csv
+# Build full file path for a given venue. Mirrors the output structure of
+# ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py:
+#   ../Figure_7/sunplot_dfs/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<results_date>/<venue>_sunplot_df.csv
 venue_csv_path <- function(venue) {
   file.path(
     "..",
-    "sunplots",
+    "Figure_7",
     "sunplot_dfs",
     cluster_algorithm,
     "by_venue",
-    paste0(l2_or_dc, "_", venue),
+    paste0("L2_", venue),
     paste0("random_", random_number_seed),
     results_date,
     paste0(venue, "_sunplot_df.csv")
@@ -146,24 +145,23 @@ venue_csv_path <- function(venue) {
 }
 
 # Path to the per-venue bootstrap CI CSV produced by
-# create_charging_connected_bootstrap_cis.py.
-# Layout mirrors detailed_cluster_plots/data/...:
-#   data/<cluster_algorithm>/by_venue/<L2|DC>_<venue>/random_<seed>/<results_date>/
-#       <L2|DC>_<venue>_charging_connected_bootstrap_cis.csv
+# step_1_calculate_charging_connected_bootstrap_cis_and_quartiles.py:
+#   data/<cluster_algorithm>/by_venue/L2_<venue>/random_<seed>/<results_date>/
+#       L2_<venue>_charging_connected_bootstrap_cis.csv
 venue_ci_csv_path <- function(venue) {
   file.path(
     "data",
     cluster_algorithm,
     "by_venue",
-    paste0(l2_or_dc, "_", venue),
+    paste0("L2_", venue),
     paste0("random_", random_number_seed),
     results_date,
-    paste0(l2_or_dc, "_", venue, "_charging_connected_bootstrap_cis.csv")
+    paste0("L2_", venue, "_charging_connected_bootstrap_cis.csv")
   )
 }
 
 # Path to the cross-venue overall bootstrap CI CSV produced by
-# calculate_charging_connected_bootstrap_cis_and_quartiles.py.
+# step_1_calculate_charging_connected_bootstrap_cis_and_quartiles.py.
 # Contains venue = "Overall" rows for every behavior type, plus an
 # "Overall"/"Overall" cell for the bottom-right intersection.
 overall_ci_csv_path <- function() {
@@ -171,7 +169,7 @@ overall_ci_csv_path <- function() {
     "data",
     cluster_algorithm,
     "overall",
-    paste0(l2_or_dc, "_overall_charging_connected_bootstrap_cis.csv")
+    "L2_overall_charging_connected_bootstrap_cis.csv"
   )
 }
 
@@ -262,7 +260,7 @@ if (nrow(all_ci_data) > 0L) {
 
 # Load Overall-venue CI data: venue = "Overall" rows for every behavior type
 # plus the Overall/Overall cell. Produced by
-# calculate_charging_connected_bootstrap_cis_and_quartiles.py.
+# step_1_calculate_charging_connected_bootstrap_cis_and_quartiles.py.
 overall_venue_ci_raw <- {
   op <- overall_ci_csv_path()
   if (file.exists(op)) {
