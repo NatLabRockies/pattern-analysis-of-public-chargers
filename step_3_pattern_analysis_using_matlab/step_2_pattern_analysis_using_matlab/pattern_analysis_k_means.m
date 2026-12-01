@@ -56,17 +56,10 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
    % determin k-means number of clusters
    max_k_clusters = 15; 
 
-   % All outputs (plots + data) go under
-   % L2_<venue>/random_<seed>/<output_date>/
-   output_base = append('L2_', venue, '/random_', string(random_number_seed), '/', output_date, '/');
-   plot_dir_path = output_base;
-   data_dir_path = output_base;
+   % All outputs go under L2_<venue>/random_<seed>/<output_date>/
+   data_dir_path = append('L2_', venue, '/random_', string(random_number_seed), '/', output_date, '/');
 
-   % make plot_dir_path and _data_dir_path if they don't exist
-   if isfolder(plot_dir_path) == false
-      mkdir(plot_dir_path)
-   end
-
+   % make data_dir_path if it doesn't exist
    if isfolder(data_dir_path) == false
       mkdir(data_dir_path)
    end
@@ -110,14 +103,6 @@ function [] = pattern_analysis(venue, random_number_seed, num_replicates, output
          flag = 4;
       end
    end
-
-   elbow_test_figure = figure;
-   plot(D,'x');
-   xlabel('Number of clusters', 'FontSize', 20)
-   ylabel('Sum of all distances to centroid within each cluster', 'FontSize', 20)
-   set(gca, 'FontSize', 16)  % tick label size
-   saveas(elbow_test_figure, append(plot_dir_path, 'kmeans_elbow_test_L2_', venue),'jpeg')
-   close(elbow_test_figure);
 
    costcurve_filename = append(data_dir_path, 'kmeans_elbow_test_L2_', venue, '.csv');
    writematrix(D, costcurve_filename);

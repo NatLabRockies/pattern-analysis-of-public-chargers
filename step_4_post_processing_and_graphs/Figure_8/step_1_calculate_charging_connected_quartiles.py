@@ -1,24 +1,21 @@
-# Script to compute bootstrap confidence intervals and 25th/75th percentiles
-# for the average Charging / Connected-Not-Charging / Not-Occupied values
-# used by step_2_create_charging_connected_bar_chart.R (Figure 8).
+# Script to compute the mean and 25th/75th percentiles of the
+# Charging / Connected-Not-Charging / Not-Occupied values used by
+# step_2_create_charging_connected_bar_chart.R (Figure 8).
 #
-# For every (venue, behavior_type, day_type) cell shown in the bar chart:
-#   - Bootstrap CIs: resample per-profile rows with replacement and recompute
-#     mean(percent_0/1/2); 2.5th/97.5th percentiles across iterations form
-#     the CI shown as two dots + line in the R figure.
-#   - Quartiles: 25th and 75th percentiles of the raw per-profile percent
-#     values, stored as fractions (0-1) for the quartile overlay plot.
+# For every (venue, behavior_type, day_type) cell shown in the bar chart, the
+# mean and the 25th / 75th percentiles of the per-profile percent values are
+# stored as fractions (0-1) for the bar heights and the quartile overlay.
 #
 # Input feathers come from:
 #   ../Figure_7/sunplot_dfs/L2_<venue>/
 #       random_<seed>/<matlab_results_date>/L2_<venue>_with_all_info_complete_patterns_df.feather
 #
-# Outputs (CI and q25 / q75 columns in the same files), mirroring the per-venue
-# layout of ../Figure_7/step_2_create_per_cluster_percentage_dfs.py:
+# Outputs, mirroring the per-venue layout of
+# ../Figure_7/step_2_create_per_cluster_percentage_dfs.py:
 #   data/L2_<venue>/random_<seed>/<matlab_results_date>/
-#       L2_<venue>_charging_connected_bootstrap_cis.{feather,csv}
+#       L2_<venue>_charging_connected_quartiles.{feather,csv}
 #   data/overall/
-#       L2_overall_charging_connected_bootstrap_cis.{feather,csv}
+#       L2_overall_charging_connected_quartiles.{feather,csv}
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -29,19 +26,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 # ---- User Inputs ----
 # Venues to process. Keep these aligned with the R script's venue_levels.
 L2_VENUES = ['Business', 'Fleet', 'Govt', 'Hotel', 'Leisure', 'Med', 'Parking', 'Retail', 'Travel']
-# Number of bootstrap resamples per (venue, behavior_type, day_type) cell.
-N_BOOTSTRAP = 1000
-# Two-sided percentile bounds (95% CI by default).
-CI_LOW_PERCENTILE = 2.5
-CI_HIGH_PERCENTILE = 97.5
-# Seed used when constructing the bootstrap resampling RNG; fixed so reruns
-# produce identical CIs.
-BOOTSTRAP_SEED = 12345
 
 # random_number_seed and matlab_results_date are shared
 # by every script in step_4_post_processing_and_graphs/ -- edit them once in
@@ -95,97 +83,61 @@ def _output_dir(venue: str) -> Path:
     return path
 
 
-def compute_bootstrap_cis(venue: str) -> pd.DataFrame | None:
+PERCENT_COLS = ["percent_0", "percent_1", "percent_2"]
+
+
+def _summary_rows(df: pd.DataFrame, group_cols: list[str], venue: str, behavior: str | None) -> list[dict]:
+    """Mean and 25th/75th percentiles per status for each group in df.
+
+    If behavior is None the behavior label is taken from the behavior_type
+    group key; otherwise the given label (e.g. "Overall") is used.
+    """
+    rows = []
+    for keys, group in df.groupby(group_cols, sort=False):
+        if not isinstance(keys, tuple):
+            keys = (keys,)
+        key_map = dict(zip(group_cols, keys))
+        n = len(group)
+        if n == 0:
+            continue
+        values_2d = group[PERCENT_COLS].to_numpy(dtype=np.float64)
+        for col_idx, status_label in STATUS_LABEL.items():
+            col_values = values_2d[:, col_idx]
+            # Divided by 100 so values are fractions (0-1) matching the R
+            # bar-chart's percent + grouped mode, where each bar height equals
+            # mean(percent_X) / 100 (the three per-row percentages sum to 100).
+            rows.append({
+                "venue": venue,
+                "behavior": key_map["behavior_type"] if behavior is None else behavior,
+                "daytype": key_map["day_type"],
+                "status": status_label,
+                "n": n,
+                "mean": col_values.mean() / 100.0,
+                "q25": float(np.percentile(col_values, 25)) / 100.0,
+                "q75": float(np.percentile(col_values, 75)) / 100.0,
+            })
+    return rows
+
+
+def compute_quartiles(venue: str) -> pd.DataFrame | None:
     in_path = _input_feather_path(venue)
     if not in_path.exists():
         print(f"⚠️  Missing input for L2 {venue}: {in_path}. Skipping.")
         return None
 
-    df = pd.read_feather(str(in_path))[
-        ["behavior_type", "day_type", "percent_0", "percent_1", "percent_2"]
-    ]
+    df = pd.read_feather(str(in_path))[["behavior_type", "day_type", *PERCENT_COLS]]
 
-    # Single RNG for this venue; reseeded per call so the CIs for any one
-    # venue are independent of the order venues are processed in.
-    rng = np.random.default_rng(BOOTSTRAP_SEED)
-    rows = []
-    for (behavior, daytype), group in df.groupby(["behavior_type", "day_type"], sort=False):
-        n = len(group)
-        if n == 0:
-            continue
-        values_2d = group[["percent_0", "percent_1", "percent_2"]].to_numpy(dtype=np.float64)
-        for col_idx, status_label in STATUS_LABEL.items():
-            col_values = values_2d[:, col_idx]
-            # scipy.stats.bootstrap draws n_resamples resamples and returns the
-            # CI directly. confidence_level is derived from the two percentile
-            # bounds so it works for any symmetric or asymmetric bounds.
-            result = stats.bootstrap(
-                (col_values,),
-                statistic=np.mean,
-                n_resamples=N_BOOTSTRAP,
-                confidence_level=(CI_HIGH_PERCENTILE - CI_LOW_PERCENTILE) / 100,
-                random_state=rng,
-                method="percentile",
-            )
-            # Stored as fractions (0-1) so they match the R bar-chart's
-            # percent + grouped mode, where each bar height equals
-            # mean(percent_X) / sum_X mean(percent_X) = mean(percent_X) / 100
-            # (the three per-row percentages always sum to 100).
-            rows.append({
-                "venue": venue,
-                "behavior": behavior,
-                "daytype": daytype,
-                "status": status_label,
-                "n": n,
-                "mean": col_values.mean() / 100.0,
-                "ci_lower": result.confidence_interval.low / 100.0,
-                "ci_upper": result.confidence_interval.high / 100.0,
-                # Raw per-profile percentiles (not of bootstrap means).  Divided
-                # by 100 so they are on the same 0-1 scale as the bar heights.
-                "q25": float(np.percentile(col_values, 25)) / 100.0,
-                "q75": float(np.percentile(col_values, 75)) / 100.0,
-            })
-
-    # Also compute an "Overall" behavior row by pooling all profiles for this
-    # venue regardless of behavior_type (used for the Overall behavior column).
-    for daytype_val, daytype_group in df.groupby("day_type", sort=False):
-        n_overall = len(daytype_group)
-        if n_overall == 0:
-            continue
-        values_2d_overall = daytype_group[
-            ["percent_0", "percent_1", "percent_2"]
-        ].to_numpy(dtype=np.float64)
-        for col_idx, status_label in STATUS_LABEL.items():
-            col_values = values_2d_overall[:, col_idx]
-            result = stats.bootstrap(
-                (col_values,),
-                statistic=np.mean,
-                n_resamples=N_BOOTSTRAP,
-                confidence_level=(CI_HIGH_PERCENTILE - CI_LOW_PERCENTILE) / 100,
-                random_state=rng,
-                method="percentile",
-            )
-            rows.append({
-                "venue": venue,
-                "behavior": "Overall",
-                "daytype": daytype_val,
-                "status": status_label,
-                "n": n_overall,
-                "mean": col_values.mean() / 100.0,
-                "ci_lower": result.confidence_interval.low / 100.0,
-                "ci_upper": result.confidence_interval.high / 100.0,
-                "q25": float(np.percentile(col_values, 25)) / 100.0,
-                "q75": float(np.percentile(col_values, 75)) / 100.0,
-            })
+    rows = _summary_rows(df, ["behavior_type", "day_type"], venue, None)
+    # "Overall" behavior row: all profiles for this venue regardless of
+    # behavior_type (used for the Overall behavior column).
+    rows += _summary_rows(df, ["day_type"], venue, "Overall")
 
     out_df = pd.DataFrame(rows)
     out_dir = _output_dir(venue)
-    out_df.to_feather(str(out_dir / f"L2_{venue}_charging_connected_bootstrap_cis.feather"))
-    out_df.to_csv(
-        str(out_dir / f"L2_{venue}_charging_connected_bootstrap_cis.csv"),
-        index=False,
-    )
-    print(f"✅ Wrote bootstrap CIs for L2 {venue} ({len(out_df)} rows) -> {out_dir}")
+    stem = f"L2_{venue}_charging_connected_quartiles"
+    out_df.to_feather(str(out_dir / f"{stem}.feather"))
+    out_df.to_csv(str(out_dir / f"{stem}.csv"), index=False)
+    print(f"✅ Wrote quartiles for L2 {venue} ({len(out_df)} rows) -> {out_dir}")
     return out_df
 
 
@@ -201,96 +153,29 @@ def compute_cross_venue_stats(venues: list[str]) -> pd.DataFrame | None:
     for venue in venues:
         in_path = _input_feather_path(venue)
         if in_path.exists():
-            venue_df = pd.read_feather(str(in_path))[
-                ["behavior_type", "day_type", "percent_0", "percent_1", "percent_2"]
-            ]
-            dfs.append(venue_df)
+            dfs.append(pd.read_feather(str(in_path))[["behavior_type", "day_type", *PERCENT_COLS]])
 
     if not dfs:
         print("\u26a0\ufe0f  No input data found for L2 cross-venue stats. Skipping.")
         return None
 
     combined_df = pd.concat(dfs, ignore_index=True)
-    rng = np.random.default_rng(BOOTSTRAP_SEED)
-    rows = []
-
-    # Per-behavior rows: pool all venues' profiles for each (behavior_type, day_type)
-    for (behavior, daytype), group in combined_df.groupby(
-        ["behavior_type", "day_type"], sort=False
-    ):
-        n = len(group)
-        if n == 0:
-            continue
-        values_2d = group[
-            ["percent_0", "percent_1", "percent_2"]
-        ].to_numpy(dtype=np.float64)
-        for col_idx, status_label in STATUS_LABEL.items():
-            col_values = values_2d[:, col_idx]
-            result = stats.bootstrap(
-                (col_values,),
-                statistic=np.mean,
-                n_resamples=N_BOOTSTRAP,
-                confidence_level=(CI_HIGH_PERCENTILE - CI_LOW_PERCENTILE) / 100,
-                random_state=rng,
-                method="percentile",
-            )
-            rows.append({
-                "venue": "Overall",
-                "behavior": behavior,
-                "daytype": daytype,
-                "status": status_label,
-                "n": n,
-                "mean": col_values.mean() / 100.0,
-                "ci_lower": result.confidence_interval.low / 100.0,
-                "ci_upper": result.confidence_interval.high / 100.0,
-                "q25": float(np.percentile(col_values, 25)) / 100.0,
-                "q75": float(np.percentile(col_values, 75)) / 100.0,
-            })
-
-    # Overall/Overall rows: pool across all venues and all behavior types
-    for daytype_val, daytype_group in combined_df.groupby("day_type", sort=False):
-        n = len(daytype_group)
-        if n == 0:
-            continue
-        values_2d = daytype_group[
-            ["percent_0", "percent_1", "percent_2"]
-        ].to_numpy(dtype=np.float64)
-        for col_idx, status_label in STATUS_LABEL.items():
-            col_values = values_2d[:, col_idx]
-            result = stats.bootstrap(
-                (col_values,),
-                statistic=np.mean,
-                n_resamples=N_BOOTSTRAP,
-                confidence_level=(CI_HIGH_PERCENTILE - CI_LOW_PERCENTILE) / 100,
-                random_state=rng,
-                method="percentile",
-            )
-            rows.append({
-                "venue": "Overall",
-                "behavior": "Overall",
-                "daytype": daytype_val,
-                "status": status_label,
-                "n": n,
-                "mean": col_values.mean() / 100.0,
-                "ci_lower": result.confidence_interval.low / 100.0,
-                "ci_upper": result.confidence_interval.high / 100.0,
-                "q25": float(np.percentile(col_values, 25)) / 100.0,
-                "q75": float(np.percentile(col_values, 75)) / 100.0,
-            })
+    rows = _summary_rows(combined_df, ["behavior_type", "day_type"], "Overall", None)
+    rows += _summary_rows(combined_df, ["day_type"], "Overall", "Overall")
 
     out_df = pd.DataFrame(rows)
     out_dir = OUTPUT_ROOT / "overall"
     out_dir.mkdir(parents=True, exist_ok=True)
-    stem = "L2_overall_charging_connected_bootstrap_cis"
+    stem = "L2_overall_charging_connected_quartiles"
     out_df.to_feather(str(out_dir / f"{stem}.feather"))
     out_df.to_csv(str(out_dir / f"{stem}.csv"), index=False)
-    print(f"\u2705 Wrote cross-venue Overall bootstrap CIs for L2 ({len(out_df)} rows) -> {out_dir}")
+    print(f"\u2705 Wrote cross-venue Overall quartiles for L2 ({len(out_df)} rows) -> {out_dir}")
     return out_df
 
 
 if __name__ == "__main__":
     for venue in L2_VENUES:
-        compute_bootstrap_cis(venue)
+        compute_quartiles(venue)
     compute_cross_venue_stats(L2_VENUES)
 
 # %%

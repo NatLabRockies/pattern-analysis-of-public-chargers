@@ -2,8 +2,8 @@
 #   Panel A - number of L2 charging station daily profiles by state (from the
 #             state counts written by step_1_calculate_state_yearly_and_total_counts.py)
 #   Panel B - number of AFDC L2 EV charging stations by state (Dec 31 2025)
-# Each panel is saved individually, and the two are stacked into one combined
-# figure saved as <today>/L2_combined_profiles_and_stations.png.
+# The two panels are stacked into one combined figure saved as
+# <today>/L2_combined_profiles_and_stations.png.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -206,29 +206,23 @@ profile_vmax = profile_gdf['number_of_charging_profiles'].max()
 station_gdf = BASE_GDF.merge(afdc_station_counts, left_on='STUSPS', right_on='state')
 station_vmax = station_gdf['number_of_stations'].max()
 
-# --- Individual figure A (profiles) ---
+# --- Panel A (profiles) ---
 fig_a = plt.figure(figsize=(18, 14))
 _draw_choropleth(
     fig_a, profile_gdf, 'number_of_charging_profiles',
     profile_vmax, 'Number of charging\nstation daily profiles'
 )
-path_a = os.path.join(SAVE_DIR, 'L2_daily_charging_profiles_by_state.png')
-fig_a.savefig(path_a, dpi=DPI, bbox_inches='tight')
 img_a = _fig_to_pil(fig_a)
 plt.close(fig_a)
-print(f"Saved {path_a}")
 
-# --- Individual figure B (station counts) ---
+# --- Panel B (station counts) ---
 fig_b = plt.figure(figsize=(18, 14))
 _draw_choropleth(
     fig_b, station_gdf, 'number_of_stations',
     station_vmax, afdc_cbar_label
 )
-path_b = os.path.join(SAVE_DIR, 'L2_station_counts_by_state.png')
-fig_b.savefig(path_b, dpi=DPI, bbox_inches='tight')
 img_b = _fig_to_pil(fig_b)
 plt.close(fig_b)
-print(f"Saved {path_b}")
 
 # --- Combined figure: pixel-stack A and B, add labels ---
 # Using PIL guarantees zero extra whitespace between panels; each image

@@ -1,11 +1,9 @@
 # Script for creating Figure 8: a venue x behavior type grid of bar charts
 # showing the average share of the day spent Charging, Connected Not Charging,
 # and Not Occupied for weekdays and weekends, including "Overall" venue and
-# behavior rows/columns. Variants with bootstrap CIs and with 25th/75th
-# percentiles (from
-# step_1_calculate_charging_connected_quartiles.py), each
-# with and without a secondary hours-per-day axis, are saved to
-# random_<seed>/<today>/.
+# behavior rows/columns, with 25th/75th percentiles (from
+# step_1_calculate_charging_connected_quartiles.py) overlaid in the default
+# percent + grouped mode. The plot is saved to random_<seed>/<today>/.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -145,29 +143,29 @@ venue_csv_path <- function(venue) {
   )
 }
 
-# Path to the per-venue bootstrap CI CSV produced by
+# Path to the per-venue quartile CSV produced by
 # step_1_calculate_charging_connected_quartiles.py:
 #   data/L2_<venue>/random_<seed>/<results_date>/
-#       L2_<venue>_charging_connected_bootstrap_cis.csv
-venue_ci_csv_path <- function(venue) {
+#       L2_<venue>_charging_connected_quartiles.csv
+venue_quartile_csv_path <- function(venue) {
   file.path(
     "data",
     paste0("L2_", venue),
     paste0("random_", random_number_seed),
     results_date,
-    paste0("L2_", venue, "_charging_connected_bootstrap_cis.csv")
+    paste0("L2_", venue, "_charging_connected_quartiles.csv")
   )
 }
 
-# Path to the cross-venue overall bootstrap CI CSV produced by
+# Path to the cross-venue overall quartile CSV produced by
 # step_1_calculate_charging_connected_quartiles.py.
 # Contains venue = "Overall" rows for every behavior type, plus an
 # "Overall"/"Overall" cell for the bottom-right intersection.
-overall_ci_csv_path <- function() {
+overall_quartile_csv_path <- function() {
   file.path(
     "data",
     "overall",
-    "L2_overall_charging_connected_bootstrap_cis.csv"
+    "L2_overall_charging_connected_quartiles.csv"
   )
 }
 
@@ -220,34 +218,32 @@ all_data <- all_data %>%
   )
 
 # ---------
-# 3b) Read & tidy bootstrap CI files (one per venue)
+# 3b) Read & tidy quartile files (one per venue)
 # ---------
-# Mean / ci_lower / ci_upper are stored as fractions (0-1) so they are
+# Mean / q25 / q75 are stored as fractions (0-1) so they are
 # directly comparable with the percent + grouped bar heights, which equal
 # mean(percent_X) / 100 (since percent_0 + percent_1 + percent_2 = 100
 # for every profile row).
-all_ci_data <- purrr::map_dfr(data_venue_levels, function(venue) {
-  ci_path <- venue_ci_csv_path(venue)
-  if (!file.exists(ci_path)) {
-    message(sprintf("⚠️ Missing bootstrap CI file for %s: %s", venue, ci_path))
+all_quartile_data <- purrr::map_dfr(data_venue_levels, function(venue) {
+  quartile_path <- venue_quartile_csv_path(venue)
+  if (!file.exists(quartile_path)) {
+    message(sprintf("⚠️ Missing quartile file for %s: %s", venue, quartile_path))
     return(tibble())
   }
-  readr::read_csv(ci_path, show_col_types = FALSE) %>%
+  readr::read_csv(quartile_path, show_col_types = FALSE) %>%
     dplyr::transmute(
       venue,
       behavior = behavior,
       daytype,
       status,
       mean,
-      ci_lower,
-      ci_upper,
       q25,
       q75
     )
 })
 
-if (nrow(all_ci_data) > 0L) {
-  all_ci_data <- all_ci_data %>%
+if (nrow(all_quartile_data) > 0L) {
+  all_quartile_data <- all_quartile_data %>%
     dplyr::mutate(
       venue    = factor(venue, levels = venue_levels),
       behavior = factor(behavior, levels = behavior_levels),
@@ -256,11 +252,11 @@ if (nrow(all_ci_data) > 0L) {
     )
 }
 
-# Load Overall-venue CI data: venue = "Overall" rows for every behavior type
+# Load Overall-venue quartile data: venue = "Overall" rows for every behavior type
 # plus the Overall/Overall cell. Produced by
 # step_1_calculate_charging_connected_quartiles.py.
-overall_venue_ci_raw <- {
-  op <- overall_ci_csv_path()
+overall_venue_quartile_raw <- {
+  op <- overall_quartile_csv_path()
   if (file.exists(op)) {
     readr::read_csv(op, show_col_types = FALSE) %>%
       dplyr::transmute(
@@ -269,8 +265,6 @@ overall_venue_ci_raw <- {
         daytype,
         status,
         mean,
-        ci_lower,
-        ci_upper,
         q25,
         q75
       ) %>%
@@ -281,25 +275,25 @@ overall_venue_ci_raw <- {
         status   = factor(status, levels = c("CH", "CNC", "NO"))
       )
   } else {
-    message(sprintf("\u26a0\ufe0f Missing cross-venue CI file: %s", op))
+    message(sprintf("\u26a0\ufe0f Missing cross-venue quartile file: %s", op))
     tibble()
   }
 }
 
-# Full CI dataset: per-venue rows (including Overall behavior per venue) +
+# Full quartile dataset: per-venue rows (including Overall behavior per venue) +
 # Overall-venue rows (including Overall/Overall cell).
-all_ci_data_full <- dplyr::bind_rows(all_ci_data, overall_venue_ci_raw)
+all_quartile_data_full <- dplyr::bind_rows(all_quartile_data, overall_venue_quartile_raw)
 
 # ---------
 # 4) Compute missing panels & global ymax for grey shading
 # ---------
 present_panels <- all_data %>% dplyr::distinct(venue, behavior)
 
-# Include panels covered by CI data (Overall behavior per venue,
+# Include panels covered by quartile data (Overall behavior per venue,
 # Overall venue per behavior, and Overall/Overall).
 present_panels_full <- dplyr::bind_rows(
   present_panels,
-  all_ci_data_full %>% dplyr::distinct(venue, behavior)
+  all_quartile_data_full %>% dplyr::distinct(venue, behavior)
 ) %>%
   dplyr::distinct(venue, behavior)
 
@@ -346,11 +340,11 @@ pos_mode <- if (stacked_bars) {
 }
 
 # Build bar data for "Overall" behavior (per venue) and "Overall" venue rows
-# directly from CI means, which are already on the 0-1 scale matching the
+# directly from the means, which are already on the 0-1 scale matching the
 # normalized bar heights — so no Value/total step is needed. Only valid in
 # percent + grouped mode where the means are comparable to the bar heights.
 if (show_percent && !stacked_bars) {
-  overall_plot_df <- all_ci_data_full %>%
+  overall_plot_df <- all_quartile_data_full %>%
     dplyr::filter(
       as.character(behavior) == "Overall" | as.character(venue) == "Overall"
     ) %>%
@@ -360,30 +354,16 @@ if (show_percent && !stacked_bars) {
   plot_df_full <- plot_df
 }
 
-# Bootstrap CIs are valid bar-position values only in percent + grouped
+# Quartiles are valid bar-position values only in percent + grouped
 # mode (where bar heights equal mean(percent_X) / 100). In other modes the
-# CIs would be in different units than the bars, so skip the overlay.
-show_cis <- show_percent && !stacked_bars && nrow(all_ci_data_full) > 0L
-ci_dodge <- position_dodge(width = 0.7)
+# quartiles would be in different units than the bars, so skip the overlay.
+show_quartiles <- show_percent && !stacked_bars && nrow(all_quartile_data_full) > 0L
 quartile_dodge <- position_dodge(width = 0.7)
-
-# Secondary y-axis transformation: convert fraction of day (0-1) to hours (0-24)
-# Only used when show_percent = TRUE
-sec_axis_for_hours <- if (show_percent) {
-  sec_axis(
-    trans = ~ . * 24,
-    name = "Hours per Day",
-    breaks = c(0, 6, 12, 18, 24),
-    labels = function(x) sprintf("%.0f", x)
-  )
-} else {
-  NULL
-}
 
 # ---------
 # 6) Plot - Create base plot structure
 # ---------
-p_base <- ggplot() +
+p <- ggplot() +
   # Grey-out panels with no venue–behavior data
   geom_rect(
     data = missing_panels,
@@ -410,10 +390,7 @@ p_base <- ggplot() +
     title = "Percent of time Charging, Connected Not Charging,\nand Not Occupied by Venue and Behavior type",
     x = NULL, y = "Average percentage of hours per day"
   ) +
-  plot_theme()
-
-# Version 1: Standard plots WITHOUT secondary axis (hours)
-p <- p_base +
+  plot_theme() +
   scale_y_continuous(
     labels = scales::percent_format(accuracy = 1), # converts 0..1 to 0%, 1%, etc.
     limits = c(0, 1), # keep percent range
@@ -421,83 +398,12 @@ p <- p_base +
     position = "right"
   )
 
-# Version 2: Dual-axis plots WITH secondary axis (hours)
-p_dual <- p_base +
-  scale_y_continuous(
-    labels = scales::percent_format(accuracy = 1), # converts 0..1 to 0%, 1%, etc.
-    limits = c(0, 1), # keep percent range
-    expand = expansion(mult = c(0, 0.05)),
-    position = "right",
-    sec.axis = sec_axis_for_hours
-  )
-
-# Build "with CI" variants (one without dual axis, one with)
-p_without_ci <- p
-p_without_ci_dual <- p_dual
-
-if (show_cis) {
-  p_with_ci <- p +
+# Overlay 25th/75th percentiles (q25 / q75 are on the same 0-1 scale as the
+# bar heights).
+if (show_quartiles) {
+  p <- p +
     ggplot2::geom_linerange(
-      data = all_ci_data_full,
-      aes(x = daytype, ymin = ci_lower, ymax = ci_upper, group = status),
-      position = ci_dodge,
-      color = "black", linewidth = 0.5,
-      inherit.aes = FALSE,
-      show.legend = FALSE
-    ) +
-    ggplot2::geom_point(
-      data = all_ci_data_full,
-      aes(x = daytype, y = ci_lower, group = status),
-      position = ci_dodge,
-      color = "black", size = 1.2,
-      inherit.aes = FALSE,
-      show.legend = FALSE
-    ) +
-    ggplot2::geom_point(
-      data = all_ci_data_full,
-      aes(x = daytype, y = ci_upper, group = status),
-      position = ci_dodge,
-      color = "black", size = 1.2,
-      inherit.aes = FALSE,
-      show.legend = FALSE
-    )
-
-  p_with_ci_dual <- p_dual +
-    ggplot2::geom_linerange(
-      data = all_ci_data_full,
-      aes(x = daytype, ymin = ci_lower, ymax = ci_upper, group = status),
-      position = ci_dodge,
-      color = "black", linewidth = 0.5,
-      inherit.aes = FALSE,
-      show.legend = FALSE
-    ) +
-    ggplot2::geom_point(
-      data = all_ci_data_full,
-      aes(x = daytype, y = ci_lower, group = status),
-      position = ci_dodge,
-      color = "black", size = 1.2,
-      inherit.aes = FALSE,
-      show.legend = FALSE
-    ) +
-    ggplot2::geom_point(
-      data = all_ci_data_full,
-      aes(x = daytype, y = ci_upper, group = status),
-      position = ci_dodge,
-      color = "black", size = 1.2,
-      inherit.aes = FALSE,
-      show.legend = FALSE
-    )
-} else {
-  p_with_ci <- p
-  p_with_ci_dual <- p_dual
-}
-
-# Build "with quartiles" variants (one without dual axis, one with)
-# q25 / q75 are on the same 0-1 scale as the bar heights.
-if (show_cis) {
-  p_with_quartiles <- p +
-    ggplot2::geom_linerange(
-      data = all_ci_data_full,
+      data = all_quartile_data_full,
       aes(x = daytype, ymin = q25, ymax = q75, group = status),
       position = quartile_dodge,
       color = "black", linewidth = 0.5,
@@ -505,14 +411,14 @@ if (show_cis) {
       show.legend = FALSE
     ) +
     ggplot2::geom_point(
-      data = all_ci_data_full,
+      data = all_quartile_data_full,
       aes(x = daytype, y = q25, group = status, color = "25th percentile"),
       position = quartile_dodge,
       size = 1.2,
       inherit.aes = FALSE
     ) +
     ggplot2::geom_point(
-      data = all_ci_data_full,
+      data = all_quartile_data_full,
       aes(x = daytype, y = q75, group = status, color = "75th percentile"),
       position = quartile_dodge,
       size = 1.2,
@@ -527,42 +433,6 @@ if (show_cis) {
       color = guide_legend(order = 2, override.aes = list(size = 5))
     ) +
     theme(legend.box = "vertical")
-
-  p_with_quartiles_dual <- p_dual +
-    ggplot2::geom_linerange(
-      data = all_ci_data_full,
-      aes(x = daytype, ymin = q25, ymax = q75, group = status),
-      position = quartile_dodge,
-      color = "black", linewidth = 0.5,
-      inherit.aes = FALSE,
-      show.legend = FALSE
-    ) +
-    ggplot2::geom_point(
-      data = all_ci_data_full,
-      aes(x = daytype, y = q25, group = status, color = "25th percentile"),
-      position = quartile_dodge,
-      size = 1.2,
-      inherit.aes = FALSE
-    ) +
-    ggplot2::geom_point(
-      data = all_ci_data_full,
-      aes(x = daytype, y = q75, group = status, color = "75th percentile"),
-      position = quartile_dodge,
-      size = 1.2,
-      inherit.aes = FALSE
-    ) +
-    scale_color_manual(
-      values = c("25th percentile" = "black", "75th percentile" = "grey40"),
-      name = NULL
-    ) +
-    guides(
-      fill  = guide_legend(order = 1, override.aes = list(size = 5)),
-      color = guide_legend(order = 2, override.aes = list(size = 5))
-    ) +
-    theme(legend.box = "vertical")
-} else {
-  p_with_quartiles <- p
-  p_with_quartiles_dual <- p_dual
 }
 
 
@@ -572,30 +442,10 @@ if (show_cis) {
 mode_tag <- if (show_percent) "pct" else "raw"
 style_tag <- if (stacked_bars) "stacked" else "grouped"
 output_base <- paste0("venue_behavior_grid_", mode_tag, "_", style_tag, "_charging_connected_not_occupied")
-output_file_without_ci <- file.path(output_dir, paste0(output_base, "_without_ci.jpeg"))
-output_file_with_ci <- file.path(output_dir, paste0(output_base, "_with_ci.jpeg"))
-output_file_with_quartiles <- file.path(output_dir, paste0(output_base, "_with_quartiles.jpeg"))
+quartile_tag <- if (show_quartiles) "_with_quartiles" else ""
+output_file <- file.path(output_dir, paste0(output_base, quartile_tag, ".jpeg"))
 
-# Dual-axis variants (with secondary y-axis showing hours)
-output_base_dual <- paste0("venue_behavior_grid_", mode_tag, "_", style_tag, "_charging_connected_not_occupied_dual_axis")
-output_file_without_ci_dual <- file.path(output_dir, paste0(output_base_dual, "_without_ci.jpeg"))
-output_file_with_ci_dual <- file.path(output_dir, paste0(output_base_dual, "_with_ci.jpeg"))
-output_file_with_quartiles_dual <- file.path(output_dir, paste0(output_base_dual, "_with_quartiles.jpeg"))
+ggsave(output_file, plot = p, width = 5500, height = 4468, dpi = 254, units = "px", device = "jpeg")
 
-ggsave(output_file_without_ci, plot = p_without_ci, width = 5500, height = 4468, dpi = 254, units = "px", device = "jpeg")
-ggsave(output_file_with_ci, plot = p_with_ci, width = 5500, height = 4468, dpi = 254, units = "px", device = "jpeg")
-ggsave(output_file_with_quartiles, plot = p_with_quartiles, width = 5500, height = 4468, dpi = 254, units = "px", device = "jpeg")
-
-# Save dual-axis variants (with secondary y-axis showing hours)
-ggsave(output_file_without_ci_dual, plot = p_without_ci_dual, width = 5500, height = 4468, dpi = 254, units = "px", device = "jpeg")
-ggsave(output_file_with_ci_dual, plot = p_with_ci_dual, width = 5500, height = 4468, dpi = 254, units = "px", device = "jpeg")
-ggsave(output_file_with_quartiles_dual, plot = p_with_quartiles_dual, width = 5500, height = 4468, dpi = 254, units = "px", device = "jpeg")
-
-message(sprintf("✅ Dual-axis plot (without CIs) saved to: %s", normalizePath(output_file_without_ci_dual)))
-message(sprintf("✅ Dual-axis plot (with CIs) saved to: %s", normalizePath(output_file_with_ci_dual)))
-message(sprintf("✅ Dual-axis plot (with quartiles) saved to: %s", normalizePath(output_file_with_quartiles_dual)))
-
-print(p_with_quartiles)
-message(sprintf("✅ Plot (without CIs) saved to: %s", normalizePath(output_file_without_ci)))
-message(sprintf("✅ Plot (with CIs) saved to: %s", normalizePath(output_file_with_ci)))
-message(sprintf("✅ Plot (with quartiles) saved to: %s", normalizePath(output_file_with_quartiles)))
+print(p)
+message(sprintf("✅ Plot saved to: %s", normalizePath(output_file)))

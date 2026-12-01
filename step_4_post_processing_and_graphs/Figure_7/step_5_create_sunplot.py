@@ -2,7 +2,7 @@
 # per L2 venue, showing the share of daily profiles in each behavior type
 # (inner ring) split into weekday and weekend (outer ring). Built with
 # matplotlib's nested-pie API, and saved to
-# plots/matplotlib_wider_inner/random_<seed>/<today>/<ordering>/.
+# plots/random_<seed>/<today>/<ordering>/.
 #
 # It reads the cached <venue>_sunplot_df.feather files under sunplot_dfs/,
 # building any missing ones (via _build_sunplot_df) from the outputs of
@@ -351,7 +351,7 @@ def _build_sunplot_df(venue, venue_behavior_types):
 UNIFORM_ORDERING = True
 
 # Output directory for the plots.
-PLOTS_ROOT = SCRIPT_DIR / "plots" / "matplotlib_wider_inner"
+PLOTS_ROOT = SCRIPT_DIR / "plots"
 
 
 def _output_dir(uniform_ordering):
@@ -370,17 +370,12 @@ INNER_WIDTH = INNER_RADIUS         # fill to center -- no hole
 OUTER_RADIUS = INNER_RADIUS + 0.30 # outer ring extends past inner
 OUTER_WIDTH = 0.30                 # outer ring radial thickness (narrow)
 
-# Font sizes are tuned for the 3x3 combined figure below; the per-venue
-# helper bumps them up further since each plot gets the full canvas.
+# Font sizes are tuned for the 3x3 combined figure below.
 INNER_FONT_SIZE = 28
 OUTER_FONT_SIZE = 20
 SUBTITLE_FONT_SIZE = 22
 LEGEND_FONT_SIZE = 24
 VENUE_TITLE_FONT_SIZE = 30
-VENUE_TITLE_FONT_SIZE_INDIVIDUAL = 42
-
-INNER_FONT_SIZE_INDIVIDUAL = 48
-OUTER_FONT_SIZE_INDIVIDUAL = 32
 
 # Hatch pattern for weekend slices. matplotlib renders hatches in the
 # patch's edgecolor; we set both below to white so weekend wedges read
@@ -1016,57 +1011,6 @@ def _behavior_legend_ncol(n_behaviors):
     bottom row holding the remainder.
     """
     return (n_behaviors + 1) // 2
-
-
-def plot_single_venue(venue, venue_behavior_types,
-                      uniform_ordering=UNIFORM_ORDERING):
-    """Render and save a single-venue sunplot at high resolution."""
-    sunplot_df = _load_or_build_sunplot_df(venue, venue_behavior_types)
-    legend_order = (
-        LEGEND_BEHAVIOR_TYPES if uniform_ordering else None
-    )
-    inner_rows, outer_rows = _extract_ring_data(sunplot_df, legend_order=legend_order)
-
-    fig, ax = plt.subplots(figsize=(14, 14), dpi=200)
-    _draw_nested_pie(
-        ax, inner_rows, outer_rows,
-        inner_font_size=INNER_FONT_SIZE_INDIVIDUAL,
-        outer_font_size=OUTER_FONT_SIZE_INDIVIDUAL,
-    )
-    ax.set_title(
-        VENUE_TITLE_LABELS.get(venue, venue),
-        fontsize=VENUE_TITLE_FONT_SIZE_INDIVIDUAL, fontweight="bold", pad=20,
-    )
-
-    behavior_handles, behavior_labels, day_handles, day_labels = (
-        _legend_handles()
-    )
-    # Behavior swatches laid out in two rows (ncol = ceil(N/2)) just
-    # above a single-row weekday/weekend legend. Two separate
-    # `fig.legend()` calls is cleaner than padding a single legend with
-    # invisible entries to get the same effect.
-    legend_fontsize = LEGEND_FONT_SIZE + 6
-    fig.legend(
-        behavior_handles, behavior_labels,
-        loc="lower center", bbox_to_anchor=(0.5, 0.05),
-        ncol=_behavior_legend_ncol(len(behavior_handles)),
-        frameon=False, fontsize=legend_fontsize,
-        handlelength=3.4, handleheight=2.6, columnspacing=2.0,
-    )
-    fig.legend(
-        day_handles, day_labels,
-        loc="lower center", bbox_to_anchor=(0.5, 0.0),
-        ncol=2, frameon=False, fontsize=legend_fontsize,
-        handlelength=3.4, handleheight=2.6, columnspacing=2.0,
-    )
-    fig.tight_layout(rect=(0, 0.12, 1, 1))
-
-    out_path = _output_dir(uniform_ordering) / (
-        "L2_" + venue + "_sunburst_matplotlib_wider_inner.jpeg"
-    )
-    fig.savefig(str(out_path), format="jpeg", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    return out_path
 
 
 def plot_all_venues(venues, venue_behavior_types_dfs,
