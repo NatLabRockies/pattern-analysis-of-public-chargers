@@ -86,7 +86,7 @@ overall_df = pd.read_feather(overall_df_path)
 
 #%%
 
-def create_example_df(behavior_type: str, indexes_to_choose: list[int], overall_df = overall_df, venue = "", output_dir = OVERALL_DFS_DIR):
+def create_example_df(behavior_type: str, indexes_to_choose: list[int], overall_df = overall_df, output_dir = OVERALL_DFS_DIR):
     behavior_type_df = overall_df[overall_df[BEHAVIOR_TYPE] == behavior_type].reset_index(drop=True)
     behavior_type_df = behavior_type_df.loc[indexes_to_choose]
     metadata = ["station_id", "start_date", "first_time", "last_time", "port_no", "Cluster", "behavior_type"]
@@ -96,11 +96,7 @@ def create_example_df(behavior_type: str, indexes_to_choose: list[int], overall_
     behavior_type_df = behavior_type_df.stack().reset_index()
     behavior_type_df.columns = ["Time", "Pattern", "Behavior"]
     output_dir = Path(output_dir)
-    if venue == "":
-        behavior_type_df.to_feather(output_dir / (behavior_type + "_example_patterns.feather"))
-        behavior_type_df.to_csv(output_dir / (behavior_type + "_example_patterns.csv"), index = False)
-    else:
-        behavior_type_df.to_csv(output_dir / (venue + "_" + behavior_type + "_example_patterns.csv"), index = False)
+    behavior_type_df.to_feather(output_dir / (behavior_type + "_example_patterns.feather"))
 
 create_example_df("All Day", all_day_ind)
 create_example_df("Evening", evening_ind)

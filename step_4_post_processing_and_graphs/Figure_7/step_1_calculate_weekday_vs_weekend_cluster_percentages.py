@@ -136,9 +136,6 @@ def calculate_weekday_weekend_splits(venue):
         weekday_or_weekend_df.loc[len(weekday_or_weekend_df)] = [cluster, WEEKDAY, percent_weekday]
         weekday_or_weekend_df.loc[len(weekday_or_weekend_df)] = [cluster, WEEKEND, percent_weekend]
 
-    weekday_or_weekend_df.to_csv(
-        output_dir + "/day_type_percentages_L2_" + venue + ".csv", index=False
-    )
     weekday_or_weekend_df.to_feather(
         output_dir + "/day_type_percentages_L2_" + venue + ".feather"
     )

@@ -38,7 +38,7 @@ Run the steps in order. Each script reads the outputs of the earlier steps from 
 
 ## Requirements
 
-- **Python 3**: pandas, numpy, pyarrow, swifter, sympy, matplotlib, geopandas, shapely, Pillow
+- **Python 3**: pandas, numpy, pyarrow, swifter, matplotlib, geopandas, shapely, Pillow
 - **MATLAB**: Statistics and Machine Learning Toolbox (`kmeans`) and Signal Processing Toolbox (`fwht`/`ifwht`)
 - **R**: tidyverse, arrow, feather, ggpubr, gridExtra, viridis, glue, scales, formatR, rstudioapi. The R scripts are meant to be run from RStudio.
 

@@ -1,6 +1,6 @@
 # Script for creating the per-venue and all-venues L2 "complete patterns"
-# dataframes with cluster + behavior_type columns attached, plus one
-# all-venues dataframe per behavior type. Outputs are saved under data/L2_<venue>/
+# dataframes with cluster + behavior_type columns attached. Outputs are saved
+# under data/L2_<venue>/
 # and data/overall_data/, and are consumed by
 # step_5_create_sunplot.py as well as by
 # ../Figure_2/step_1_create_dfs_for_example_profiles.py
@@ -126,12 +126,6 @@ def _build_per_venue_and_overall_dfs(venues, venue_dfs):
         OVERALL_DFS_DIR
         / ("L2_overall_complete_pattern_df_with_cluster_info_all_venues.feather")
     )
-    for behavior_type in overall_df[BEHAVIOR_TYPE].unique():
-        behavior_type_df = overall_df[overall_df[BEHAVIOR_TYPE] == behavior_type]
-        behavior_type_df.to_feather(
-            OVERALL_DFS_DIR
-            / ("L2_" + behavior_type + "_complete_pattern_df_with_cluster_info_all_venues.feather")
-        )
     return overall_df
 
 

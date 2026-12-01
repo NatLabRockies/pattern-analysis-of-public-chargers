@@ -13,9 +13,9 @@
 # Outputs, mirroring the per-venue layout of
 # ../Figure_7/step_2_create_per_cluster_percentage_dfs.py:
 #   data/L2_<venue>/random_<seed>/<matlab_results_date>/
-#       L2_<venue>_charging_connected_quartiles.{feather,csv}
+#       L2_<venue>_charging_connected_quartiles.csv
 #   data/overall/
-#       L2_overall_charging_connected_quartiles.{feather,csv}
+#       L2_overall_charging_connected_quartiles.csv
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -135,7 +135,6 @@ def compute_quartiles(venue: str) -> pd.DataFrame | None:
     out_df = pd.DataFrame(rows)
     out_dir = _output_dir(venue)
     stem = f"L2_{venue}_charging_connected_quartiles"
-    out_df.to_feather(str(out_dir / f"{stem}.feather"))
     out_df.to_csv(str(out_dir / f"{stem}.csv"), index=False)
     print(f"✅ Wrote quartiles for L2 {venue} ({len(out_df)} rows) -> {out_dir}")
     return out_df
@@ -167,7 +166,6 @@ def compute_cross_venue_stats(venues: list[str]) -> pd.DataFrame | None:
     out_dir = OUTPUT_ROOT / "overall"
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = "L2_overall_charging_connected_quartiles"
-    out_df.to_feather(str(out_dir / f"{stem}.feather"))
     out_df.to_csv(str(out_dir / f"{stem}.csv"), index=False)
     print(f"\u2705 Wrote cross-venue Overall quartiles for L2 ({len(out_df)} rows) -> {out_dir}")
     return out_df

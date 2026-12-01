@@ -107,11 +107,11 @@ def _merge_state(profiles: pd.DataFrame, session_path: Path) -> pd.DataFrame:
     return profiles.merge(station_states, on="station_id", how="left")
 
 
-def _write_counts(profiles: pd.DataFrame, merged: pd.DataFrame, level: str) -> dict:
+def _write_counts(profiles: pd.DataFrame, merged: pd.DataFrame, level: str) -> None:
     """
     Write per-year and per-state profile-count and unique-station-id csvs for
-    `profiles` (already filtered to the paper's inclusion criteria) and return
-    a summary dict.
+    `profiles` (already filtered to the paper's inclusion criteria) and print
+    the overall totals.
     """
     yearly_counts = (
         profiles.groupby("year")
@@ -143,17 +143,6 @@ def _write_counts(profiles: pd.DataFrame, merged: pd.DataFrame, level: str) -> d
     print(f"{level} profiles with state:", merged["state"].notna().sum())
     print(f"{level} date range: {min_date} to {max_date}")
 
-    return {
-        "level": level,
-        "year_min": YEAR_MIN,
-        "year_max": YEAR_MAX,
-        "total_profiles": total_profiles,
-        "total_unique_stations": total_unique_stations,
-        "total_states": total_states,
-        "min_date": min_date,
-        "max_date": max_date,
-    }
-
 
 if __name__ == "__main__":
     L2_profiles = _load_profiles("L2")
@@ -169,10 +158,6 @@ if __name__ == "__main__":
 
     L2_merged = _merge_state(L2_profiles, SESSION_L2_PATH)
 
-    L2_summary = _write_counts(L2_profiles, L2_merged, "L2")
-
-    totals = pd.DataFrame([L2_summary])
-    totals.to_csv(OUTPUT_DIR / "profile_totals.csv", index=False)
+    _write_counts(L2_profiles, L2_merged, "L2")
 
     print(f"Wrote yearly and state count csvs under {OUTPUT_DIR}/")
-    print(f"Wrote profile totals to {OUTPUT_DIR / 'profile_totals.csv'}")

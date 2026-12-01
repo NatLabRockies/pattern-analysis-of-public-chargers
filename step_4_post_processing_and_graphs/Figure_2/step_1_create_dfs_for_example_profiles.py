@@ -1,8 +1,8 @@
-# Script for creating the dataframes used to plot Figure 2: six hand-picked
-# example L2 daily profiles (long format) and their Walsh-Hadamard-transformed
-# versions. Profiles are pulled from the all-venues dataframe written by
+# Script for creating the dataframe used to plot Figure 2: six hand-picked
+# example L2 daily profiles (long format). Profiles are pulled from the
+# all-venues dataframe written by
 # ../Figure_7/step_4_create_pattern_df_with_cluster_info_all_venues.py, and the
-# outputs are written to data/<today>/ for
+# output is written to data/<today>/example_patterns.csv for
 # step_2_plot_example_profiles.R.
 #
 # Author: Robin Steuteville
@@ -14,7 +14,6 @@ import pandas as pd
 import datetime as dt
 import os
 from pathlib import Path
-from sympy import fwht
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 
@@ -99,31 +98,6 @@ long_df["Pattern"] = pd.Categorical(
     long_df["Pattern"], categories=pattern_labels, ordered=True
 )
 long_df = long_df.sort_values(["Pattern", "Time"]).reset_index(drop=True)
-long_df.to_feather(DATA_DIR + "/" + "example_patterns.feather")
 long_df.to_csv(DATA_DIR + "/" + "example_patterns.csv", index=False)
-
-# Walsh-Hadamard-transform each selected profile individually, then reshape
-# the results into the same long format as above. fwht zero-pads inputs up
-# to the next power of 2 (288 -> 512 samples), so use a positional index
-# for the transformed series rather than the original time-of-day labels.
-transformed_cols = {}
-for label, row in zip(pattern_labels, selected.itertuples(index=False)):
-    transformed_cols[label] = [float(v) for v in fwht(list(row))]
-transformed_length = len(next(iter(transformed_cols.values())))
-transformed_df = pd.DataFrame(transformed_cols, index=range(transformed_length))
-transformed_long = (
-    transformed_df
-    .reset_index()
-    .rename(columns={"index": "Time"})
-    .melt(id_vars="Time", var_name="Pattern", value_name="transformed_behavior")
-)
-transformed_long["Time"] = transformed_long["Time"].astype(float)
-transformed_long["transformed_behavior"] = transformed_long["transformed_behavior"].astype(float)
-transformed_long["Pattern"] = pd.Categorical(
-    transformed_long["Pattern"], categories=pattern_labels, ordered=True
-)
-transformed_long = transformed_long.sort_values(["Pattern", "Time"]).reset_index(drop=True)
-transformed_long.to_feather(DATA_DIR + "/" + "example_patterns_transformed.feather")
-transformed_long.to_csv(DATA_DIR + "/" + "example_patterns_transformed.csv", index=False)
 
 # %%

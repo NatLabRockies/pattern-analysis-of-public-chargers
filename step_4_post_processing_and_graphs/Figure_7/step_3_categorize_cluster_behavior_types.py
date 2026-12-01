@@ -205,7 +205,6 @@ def classify_venue(venue: str) -> pd.DataFrame:
 
     out_dir = _output_dir(venue)
     result.to_feather(out_dir / "cluster_behavior_types.feather")
-    result.to_csv(out_dir / "cluster_behavior_types.csv", index=False)
     print(f"[ok]  L2_{venue}: wrote {out_dir / 'cluster_behavior_types.feather'}")
     print(result.to_string(index=False))
     return result

@@ -22,7 +22,7 @@
 #
 # Output layout:
 #   data/random_<seed>/<matlab_results_date>/
-#       L2_station_day_box_stats.{feather,csv}
+#       L2_station_day_box_stats.csv
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -165,7 +165,6 @@ def build_station_day_box_stats(venues: list[str]) -> pd.DataFrame:
     out_df = pd.DataFrame(rows)
     OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
     stem = "L2_station_day_box_stats"
-    out_df.to_feather(str(OUTPUT_ROOT / f"{stem}.feather"))
     out_df.to_csv(str(OUTPUT_ROOT / f"{stem}.csv"), index=False)
     total_station_days = int(
         out_df.loc[

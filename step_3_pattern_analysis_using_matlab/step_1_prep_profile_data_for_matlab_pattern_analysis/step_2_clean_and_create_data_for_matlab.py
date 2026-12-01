@@ -6,9 +6,10 @@
 #
 # All-zero profile rows are filtered out upstream in
 # step_2_create_pattern_analysis_df.py, so this script asserts that none are
-# present and errors out if any are found. For each output, a cleaned feather
+# present and errors out if any are found. For each venue, a cleaned feather
 # (with metadata columns) and a header/index-less CSV of the time-bin matrix
-# (for MATLAB) are written.
+# (for MATLAB) are written. For all venues combined, only the cleaned feather
+# is written.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -52,7 +53,7 @@ VENUE_MAP_DIR = SCRIPT_DIR / "step_1_list_of_stations_and_venues" / VENUE_MAP_DA
 # Output directories. Outputs are split into two sibling subdirs under the
 # script directory:
 #   venue_data/<today>/        per-venue cleaned dfs + matlab-ready csvs
-#   overall_data/<today>/      overall (not split) cleaned df + csv
+#   overall_data/<today>/      overall (not split) cleaned df
 # Each is stamped with today's date so reruns don't overwrite prior output.
 OUTPUT_DATE = dt.datetime.today().strftime("%m_%d_%Y")
 OVERALL_OUTPUT_DIR = SCRIPT_DIR / "overall_data" / OUTPUT_DATE
@@ -147,15 +148,19 @@ def write_outputs(
     out_dir: pathlib.Path,
     name_stem: str,
     time_columns: list,
+    write_matlab_csv: bool = True,
 ) -> None:
-    """Write the cleaned feather (with metadata) and the matlab-ready CSV
-    (time bins only, no header, no index) to ``out_dir`` using ``name_stem``
-    as the base file name."""
+    """Write the cleaned feather (with metadata) and, if write_matlab_csv, the
+    matlab-ready CSV (time bins only, no header, no index) to ``out_dir`` using
+    ``name_stem`` as the base file name."""
     feather_path = out_dir / f"{name_stem}_cleaned.feather"
     csv_path = out_dir / f"{name_stem}_cleaned.csv"
 
     # reset index before writing feather (feather requires default RangeIndex)
     df.reset_index(drop=True).to_feather(feather_path)
+    if not write_matlab_csv:
+        print(f"  wrote {feather_path.name} ({len(df)} rows)")
+        return
     # np.savetxt streams the numeric matrix straight to disk without building
     # a full string buffer like DataFrame.to_csv does. %d is safe because the
     # time bins are int8 (values 0, 1, or 2).
@@ -176,7 +181,7 @@ def process_l2() -> None:
     assert_no_all_zero_time_rows(df, time_columns, "L2 overall")
     print(f"L2 overall: {len(df)} rows")
     if len(df) > 0:
-        write_outputs(df, OVERALL_OUTPUT_DIR, "L2", time_columns)
+        write_outputs(df, OVERALL_OUTPUT_DIR, "L2", time_columns, write_matlab_csv=False)
 
     # per-venue split
     df = attach_venues(df, venue_map)

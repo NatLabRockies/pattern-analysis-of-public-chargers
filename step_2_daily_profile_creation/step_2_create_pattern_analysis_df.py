@@ -135,14 +135,14 @@ def mark_session(profile_row: np.ndarray, start_t: float, end_t: float, end_chg_
         profile_row[s:c] = CHARGING_MARKER
 
 
-def create_pattern_analysis_df(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+def create_pattern_analysis_df(df: pd.DataFrame) -> pd.DataFrame:
     """Creates pattern analysis df from sessions data.
 
     Args:
         df: dataframe containing sessions data
 
     Returns:
-        tuple[pd.DataFrame, pd.DataFrame]
+        pd.DataFrame of daily port profiles
     """
     # Sort once globally by start_time so every per-group view is already in
     # chronological order. Then group by station/date in a single pass.
@@ -183,7 +183,6 @@ def create_pattern_analysis_df(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataF
     out_first: list = []
     out_last: list = []
     out_profiles: list = []  # list of 1-D int8 arrays of length N_BINS
-    dropped_sessions_frames: list = []
     station_date_combos_dropped = 0
     sessions_dropped = 0
     # Backup counter for all-zero profile rows. With the floor/ceil binning
@@ -220,7 +219,6 @@ def create_pattern_analysis_df(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataF
             print(f'station {station_id} was dropped for date {date} due to overlapping sessions')
             station_date_combos_dropped += 1
             sessions_dropped += len(group)
-            dropped_sessions_frames.append(group)
             continue
 
         # Greedy port packing: for each session in start-time order, place it
@@ -263,7 +261,6 @@ def create_pattern_analysis_df(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataF
                 print(f'station {station_id} on date {date} had more session port rows than it had number of ports, and therefore was dropped.')
                 station_date_combos_dropped += 1
                 sessions_dropped += len(group)
-                dropped_sessions_frames.append(group)
                 too_many_port_rows = True
                 break
         if too_many_port_rows:
@@ -300,15 +297,10 @@ def create_pattern_analysis_df(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataF
     daily_port_df[LAST_TIME] = out_last
     daily_port_df[PORT_NO_COLUMN] = daily_port_df[STATION_ID_COLUMN].map(port_no_per_station)
 
-    if dropped_sessions_frames:
-        dropped_sessions_df = pd.concat(dropped_sessions_frames, ignore_index=True)
-    else:
-        dropped_sessions_df = pd.DataFrame(columns=df.columns)
-
     print(f'Number of station_id/date combos dropped: {station_date_combos_dropped}')
     print(f'Number of sessions dropped: {sessions_dropped}')
     print(f'Number of all-zero profile rows filtered (backup guard): {all_zero_rows_filtered}')
-    return daily_port_df, dropped_sessions_df
+    return daily_port_df
 
 
 if __name__ == "__main__":
@@ -360,18 +352,15 @@ if __name__ == "__main__":
             TIMEFRAME_TAG = parsed_tag
 
     #%%
-    # creating the daily profile (pattern analysis) df for each dataset and
-    # saving it alongside the sessions that were dropped during creation
+    # creating and saving the daily profile (pattern analysis) df for each dataset
     for df_name in list(session_dfs):
         sessions_df = session_dfs.pop(df_name)
         output_file = df_name + "_pattern_analysis_df_" + TIMEFRAME_TAG + "_" + DATE
-        pattern_analysis_df, dropped_sessions_df = create_pattern_analysis_df(sessions_df)
+        pattern_analysis_df = create_pattern_analysis_df(sessions_df)
         del sessions_df
         gc.collect()
         print(f"{df_name} pattern analysis dataset created!")
         pattern_analysis_df.to_feather(OUTPUT_DIR + output_file + '.feather')
-        dropped_sessions_df.to_feather(OUTPUT_DIR + 'dropped_sessions_' + df_name + '_' + TIMEFRAME_TAG + "_" + DATE + '.feather')
-        del dropped_sessions_df
         del pattern_analysis_df
         gc.collect()
         print(f"{df_name} df saved!")

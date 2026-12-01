@@ -13,9 +13,9 @@
 #
 # Outputs:
 #   data/L2_<venue>/random_<seed>/<matlab_results_date>/
-#       L2_<venue>_charging_connected_hourly_fractions.{feather,csv}
+#       L2_<venue>_charging_connected_hourly_fractions.csv
 #   data/overall/
-#       L2_overall_charging_connected_hourly_fractions.{feather,csv}
+#       L2_overall_charging_connected_hourly_fractions.csv
 #
 # Columns: venue, behavior, daytype, time_minutes, status, n, frac
 #
@@ -137,7 +137,6 @@ def compute_hourly_fractions(venue: str) -> pd.DataFrame | None:
     out_df = pd.DataFrame(rows)
     out_dir = _output_dir(venue)
     stem = f"L2_{venue}_charging_connected_hourly_fractions"
-    out_df.to_feather(str(out_dir / f"{stem}.feather"))
     out_df.to_csv(str(out_dir / f"{stem}.csv"), index=False)
     print(f"✅ Wrote hourly fractions for L2 {venue} ({len(out_df)} rows) -> {out_dir}")
     return out_df
@@ -172,7 +171,6 @@ def compute_cross_venue_fractions(venues: list[str]) -> pd.DataFrame | None:
     out_dir = OUTPUT_ROOT / "overall"
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = "L2_overall_charging_connected_hourly_fractions"
-    out_df.to_feather(str(out_dir / f"{stem}.feather"))
     out_df.to_csv(str(out_dir / f"{stem}.csv"), index=False)
     print(f"✅ Wrote cross-venue hourly fractions for L2 ({len(out_df)} rows) -> {out_dir}")
     return out_df

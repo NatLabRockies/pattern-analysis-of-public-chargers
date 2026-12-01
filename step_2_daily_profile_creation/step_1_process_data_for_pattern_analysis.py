@@ -3,8 +3,8 @@
 # sessions to the configured year range, drops sessions without charging
 # minutes, builds a universal port_id and updated station_id, and splits
 # sessions that span midnight into separate daily sessions. Processing is done
-# one year at a time; per-year feathers are then merged into combined pre-split
-# and post-split feathers under output_split_session_data/<today>/.
+# one year at a time; per-year (post-split) feathers are then merged into one
+# combined feather under output_split_session_data/<today>/.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -312,8 +312,7 @@ if __name__ == "__main__":
     os.makedirs(BY_YEAR_DIR, exist_ok=True)
 
     dataset_specs = [('L2', 'L2_df')]
-    per_dataset_year_files = {df_name: {"pre_split": [], "post_split": []}
-                              for df_name, _ in dataset_specs}
+    per_dataset_year_files = {df_name: [] for df_name, _ in dataset_specs}
 
     for df_name, var_name in dataset_specs:
         full_df = locals()[var_name]
@@ -336,14 +335,6 @@ if __name__ == "__main__":
 
             df = prep_df_for_pattern_analysis(df)
             df = downcast_numeric_columns(df)
-
-            pre_split_path = os.path.join(
-                BY_YEAR_DIR,
-                f"{df_name}_prepped_for_pattern_analysis_df_pre_session_split_"
-                f"{yr}_{DATE}.feather",
-            )
-            df.reset_index(drop=True).to_feather(pre_split_path)
-            per_dataset_year_files[df_name]["pre_split"].append(pre_split_path)
             print(f"[{df_name}] year {yr}: df is prepped ({len(df)} rows)")
             running_post_clean_total += len(df)
 
@@ -356,7 +347,7 @@ if __name__ == "__main__":
                 f"{yr}_{DATE}.feather",
             )
             df.reset_index(drop=True).to_feather(post_split_path)
-            per_dataset_year_files[df_name]["post_split"].append(post_split_path)
+            per_dataset_year_files[df_name].append(post_split_path)
             print(f"[{df_name}] year {yr}: multi-day sessions are split "
                   f"({len(df)} rows)")
 
@@ -373,8 +364,7 @@ if __name__ == "__main__":
     print("L2 df post-cleaning lenth:", L2_df_lenth_post_cleaning)
 
     #%%
-    # Merge per-year feathers into one combined feather per stage (pre-split
-    # and post-split).
+    # Merge the per-year post-split feathers into one combined feather.
     def _merge_year_feathers(paths, output_path):
         if not paths:
             print(f"  (no per-year files to merge for {output_path})")
@@ -392,17 +382,10 @@ if __name__ == "__main__":
         gc.collect()
 
     for df_name, _ in dataset_specs:
-        pre_out = os.path.join(
-            OUTPUT_DIR,
-            f"{df_name}_prepped_for_pattern_analysis_df_pre_session_split_"
-            f"{TIMEFRAME_TAG}_{DATE}.feather",
-        )
         post_out = os.path.join(
             OUTPUT_DIR,
             f"{df_name}_prepped_for_pattern_analysis_df_post_session_split_"
             f"{TIMEFRAME_TAG}_{DATE}.feather",
         )
-        print(f"Merging per-year files for {df_name} (pre-split)...")
-        _merge_year_feathers(per_dataset_year_files[df_name]["pre_split"], pre_out)
-        print(f"Merging per-year files for {df_name} (post-split)...")
-        _merge_year_feathers(per_dataset_year_files[df_name]["post_split"], post_out)
+        print(f"Merging per-year files for {df_name}...")
+        _merge_year_feathers(per_dataset_year_files[df_name], post_out)
