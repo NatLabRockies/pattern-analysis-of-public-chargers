@@ -129,7 +129,7 @@ def _example_patterns_data_dir(venue):
 
 
 # Per-venue cluster -> behavior type tables written by
-# step_3_calculate_cluster_behavior_types.py.
+# step_3_categorize_cluster_behavior_types.py.
 L2_VENUE_DFS = [_load_behavior_types(venue) for venue in L2_DF_ORDER]
 
 # Each L2 behavior type has three brightness tiers used for the three rings
@@ -223,8 +223,8 @@ def _build_sunplot_df(venue, venue_behavior_types):
     """Construct the sunplot dataframe from the three upstream feathers.
 
     Reads:
-      - percent_size_of_clusters_L2_<venue>.feather (step_2_create_dfs_for_detailed_cluster_plots.py)
-      - day_type_percentages_L2_<venue>.feather    (step_1_weekday_vs_weekend)
+      - percent_size_of_clusters_L2_<venue>.feather (step_2_create_per_cluster_percentage_dfs.py)
+      - day_type_percentages_L2_<venue>.feather    (step_1_calculate_weekday_vs_weekend_cluster_percentages)
       - L2_<venue>_with_cluster_info_complete_patterns_df.feather (step_4_create_pattern_df_with_cluster_info_all_venues.py)
     All three are located via matlab_results_date.
     """
@@ -245,13 +245,13 @@ def _build_sunplot_df(venue, venue_behavior_types):
     if not percent_clusters_path.exists():
         raise FileNotFoundError(
             f"Missing input feather {percent_clusters_path}. Run "
-            "step_2_create_dfs_for_detailed_cluster_plots.py "
+            "step_2_create_per_cluster_percentage_dfs.py "
             "before re-running this sunplot script."
         )
     if not day_type_path.exists():
         raise FileNotFoundError(
             f"Missing input feather {day_type_path}. Run "
-            "step_1_weekday_vs_weekend.py before "
+            "step_1_calculate_weekday_vs_weekend_cluster_percentages.py before "
             "re-running this sunplot script."
         )
 

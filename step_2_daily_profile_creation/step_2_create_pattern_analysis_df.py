@@ -1,5 +1,5 @@
 # Script for creating the L2 pattern analysis (daily profile) dataframe from the
-# split daily sessions produced by step_1_split_data_for_pattern_analysis.py.
+# split daily sessions produced by step_1_process_data_for_pattern_analysis.py.
 # Sessions are packed onto ports for each station/date, and each port-day is
 # turned into a 288-bin (5-minute) profile where 0 = not occupied,
 # 1 = charging, and 2 = connected not charging. Station/dates with overlapping
@@ -334,7 +334,7 @@ if __name__ == "__main__":
         raise FileNotFoundError(
             f"Could not find split-session output dir: {SPLIT_INPUT_DIR}. "
             "Check INPUT_DATE / DATA_ROOT or run "
-            "step_1_split_data_for_pattern_analysis.py first."
+            "step_1_process_data_for_pattern_analysis.py first."
         )
     TIMEFRAME_TAG = None
     for df_name in datasets_to_process:

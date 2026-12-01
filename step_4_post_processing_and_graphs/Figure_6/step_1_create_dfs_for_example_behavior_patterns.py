@@ -4,7 +4,7 @@
 # ../Figure_7/step_4_create_pattern_df_with_cluster_info_all_venues.py, reshaped
 # to long format, and saved to
 # data/overall_data/random_<seed>/<matlab_results_date>/ for
-# step_2_create_example_pattern_plots.R.
+# step_2_plot_example_behavior_patterns.R.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov

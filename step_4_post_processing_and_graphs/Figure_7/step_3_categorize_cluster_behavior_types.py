@@ -1,9 +1,9 @@
 # Script to classify each cluster (for each L2 venue) into a behavior type
 # using the percentage-of-0s-per-time data produced by
-# step_2_create_dfs_for_detailed_cluster_plots.py. Results are saved to
+# step_2_create_per_cluster_percentage_dfs.py. Results are saved to
 #   cluster_behavior_type/L2_<venue>/random_<seed>/<results_date>/
 # and are consumed by step_4_create_pattern_df_with_cluster_info_all_venues.py
-# and step_5_sunplot_matplotlib_wider_inner.py (via utilities.py).
+# and step_5_create_sunplot.py (via utilities.py).
 #
 # Behavior type definitions (using "percent active" = 100 - percent_0).
 # Rules are checked in the order listed; the first match wins.
@@ -57,7 +57,7 @@ CLUSTER = 'Cluster'
 BEHAVIOR_TYPE = 'behavior_type'
 
 # Path to the percentage_of_0s feather files produced by
-# step_2_create_dfs_for_detailed_cluster_plots.py.
+# step_2_create_per_cluster_percentage_dfs.py.
 DETAILED_CLUSTER_PLOT_DATA_ROOT = str(
     Path(__file__).resolve().parent / "data"
 )
@@ -163,7 +163,7 @@ def classify_l2_cluster(active: pd.Series, time_minutes: pd.Series) -> str:
 
 
 def _extract_cluster_number(column_name: str) -> int:
-    # Columns are formatted as e.g. "1 (9%)" by step_2_create_dfs_for_detailed_cluster_plots.py
+    # Columns are formatted as e.g. "1 (9%)" by step_2_create_per_cluster_percentage_dfs.py
     match = re.match(r"\s*(\d+)", str(column_name))
     if match is None:
         raise ValueError(f"Could not parse cluster number from column: {column_name!r}")
@@ -228,7 +228,7 @@ def load_cluster_behavior_types(
     if not path.exists():
         raise FileNotFoundError(
             f"Missing cluster behavior types feather {path}. Run "
-            "step_3_calculate_cluster_behavior_types.py before re-running this script."
+            "step_3_categorize_cluster_behavior_types.py before re-running this script."
         )
     return pd.read_feather(path)
 

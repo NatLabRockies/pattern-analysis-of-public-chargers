@@ -1,6 +1,6 @@
 # Utility functions shared by the Figure 7 scripts. Provides
 # _load_behavior_types, which loads the per-venue cluster -> behavior type
-# table written by step_3_calculate_cluster_behavior_types.py for the current
+# table written by step_3_categorize_cluster_behavior_types.py for the current
 # random_number_seed and matlab_results_date.
 #
 # Author: Robin Steuteville
@@ -14,7 +14,7 @@ from pathlib import Path
 # working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from step_3_calculate_cluster_behavior_types import load_cluster_behavior_types
+from step_3_categorize_cluster_behavior_types import load_cluster_behavior_types
 import constants
 
 def _load_behavior_types(venue):

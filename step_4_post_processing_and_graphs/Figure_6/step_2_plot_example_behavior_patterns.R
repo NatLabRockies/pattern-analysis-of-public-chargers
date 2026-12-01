@@ -1,6 +1,6 @@
 # Script for creating Figure 6: plots of three example daily profiles for each
 # L2 behavior type, using the dataframes written by
-# step_1_create_dfs_for_example_patterns.py. For each behavior type an
+# step_1_create_dfs_for_example_behavior_patterns.py. For each behavior type an
 # overlaid and a separated (one profile per row) plot are saved, along with
 # combined 2-column versions of both, to
 # plots/overall_plots/random_<seed>/<today>/.
@@ -61,7 +61,7 @@ read_current_results_variables <- function() {
 }
 .current_results <- read_current_results_variables()
 random_number_seed <- .current_results$random_number_seed
-# Date stamp of the folder that step_1_create_dfs_for_example_patterns.py wrote its
+# Date stamp of the folder that step_1_create_dfs_for_example_behavior_patterns.py wrote its
 # overall_data outputs into (mirrors `matlab_results_date` in that script).
 input_data_date <- .current_results$matlab_results_date
 # Today's date -- stamps this script's plot outputs so each rerun gets its

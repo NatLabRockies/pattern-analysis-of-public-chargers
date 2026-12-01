@@ -2,9 +2,9 @@
 # dataframes with cluster + behavior_type columns attached, plus one
 # all-venues dataframe per behavior type. Outputs are saved under data/L2_<venue>/
 # and data/overall_data/, and are consumed by
-# step_5_sunplot_matplotlib_wider_inner.py as well as by
-# ../Figure_2/step_1_create_dfs_for_example_profile_and_transformed_version.py
-# and ../Figure_6/step_1_create_dfs_for_example_patterns.py.
+# step_5_create_sunplot.py as well as by
+# ../Figure_2/step_1_create_dfs_for_example_profiles.py
+# and ../Figure_6/step_1_create_dfs_for_example_behavior_patterns.py.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov
@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from constants import L2_DF_ORDER
 from utilities import _load_behavior_types
 
-# NOTE: step_3_calculate_cluster_behavior_types.py must be run before this script,
+# NOTE: step_3_categorize_cluster_behavior_types.py must be run before this script,
 # to create the behavior type dfs that are loaded here.
 L2_VENUE_DFS = [_load_behavior_types(venue) for venue in L2_DF_ORDER]
 

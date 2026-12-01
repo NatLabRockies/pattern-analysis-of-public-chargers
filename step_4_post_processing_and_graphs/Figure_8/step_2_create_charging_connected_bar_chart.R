@@ -3,7 +3,7 @@
 # and Not Occupied for weekdays and weekends, including "Overall" venue and
 # behavior rows/columns. Variants with bootstrap CIs and with 25th/75th
 # percentiles (from
-# step_1_calculate_charging_connected_bootstrap_cis_and_quartiles.py), each
+# step_1_calculate_charging_connected_quartiles.py), each
 # with and without a secondary hours-per-day axis, are saved to
 # random_<seed>/<today>/.
 #
@@ -38,7 +38,7 @@ read_current_results_variables <- function() {
 .current_results <- read_current_results_variables()
 random_number_seed <- .current_results$random_number_seed
 # Date stamp of the per-venue sunplot CSVs written by
-# ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py (mirrors
+# ../Figure_7/step_5_create_sunplot.py (mirrors
 # `matlab_results_date` there).
 results_date <- .current_results$matlab_results_date
 
@@ -131,7 +131,7 @@ label_to_status <- function(label) {
 }
 
 # Build full file path for a given venue. Mirrors the output structure of
-# ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py:
+# ../Figure_7/step_5_create_sunplot.py:
 #   ../Figure_7/sunplot_dfs/L2_<venue>/random_<seed>/<results_date>/<venue>_sunplot_df.csv
 venue_csv_path <- function(venue) {
   file.path(
@@ -146,7 +146,7 @@ venue_csv_path <- function(venue) {
 }
 
 # Path to the per-venue bootstrap CI CSV produced by
-# step_1_calculate_charging_connected_bootstrap_cis_and_quartiles.py:
+# step_1_calculate_charging_connected_quartiles.py:
 #   data/L2_<venue>/random_<seed>/<results_date>/
 #       L2_<venue>_charging_connected_bootstrap_cis.csv
 venue_ci_csv_path <- function(venue) {
@@ -160,7 +160,7 @@ venue_ci_csv_path <- function(venue) {
 }
 
 # Path to the cross-venue overall bootstrap CI CSV produced by
-# step_1_calculate_charging_connected_bootstrap_cis_and_quartiles.py.
+# step_1_calculate_charging_connected_quartiles.py.
 # Contains venue = "Overall" rows for every behavior type, plus an
 # "Overall"/"Overall" cell for the bottom-right intersection.
 overall_ci_csv_path <- function() {
@@ -258,7 +258,7 @@ if (nrow(all_ci_data) > 0L) {
 
 # Load Overall-venue CI data: venue = "Overall" rows for every behavior type
 # plus the Overall/Overall cell. Produced by
-# step_1_calculate_charging_connected_bootstrap_cis_and_quartiles.py.
+# step_1_calculate_charging_connected_quartiles.py.
 overall_venue_ci_raw <- {
   op <- overall_ci_csv_path()
   if (file.exists(op)) {

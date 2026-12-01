@@ -1,6 +1,6 @@
 # Script for creating Figure 3: a bar plot of the number of L2 daily charging
 # profiles by year (plus a Total bar), using the yearly counts written by
-# ../Figure_4/step_1_state_yearly_and_total_counts.py. The plot is saved to
+# ../Figure_4/step_1_calculate_state_yearly_and_total_counts.py. The plot is saved to
 # <today>/daily_charging_profiles_by_year_L2.jpeg.
 #
 # Author: Robin Steuteville
@@ -38,7 +38,7 @@ if (!(file.exists(plot_save_dir))) {
 
 # ---------------------------------------------------------------------------
 # read profile_data_date from the shared current_results_variables file so
-# this stays in sync with ../Figure_4/step_1_state_yearly_and_total_counts.py,
+# this stays in sync with ../Figure_4/step_1_calculate_state_yearly_and_total_counts.py,
 # which produces the yearly counts.
 # ---------------------------------------------------------------------------
 current_results_path <- normalizePath(

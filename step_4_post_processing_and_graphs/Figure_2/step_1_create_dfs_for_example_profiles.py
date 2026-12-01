@@ -3,7 +3,7 @@
 # versions. Profiles are pulled from the all-venues dataframe written by
 # ../Figure_7/step_4_create_pattern_df_with_cluster_info_all_venues.py, and the
 # outputs are written to data/<today>/ for
-# step_2_plot_example_profile_and_transformed_version.R.
+# step_2_plot_example_profiles.R.
 #
 # Author: Robin Steuteville
 # Contact: Robin.Steuteville@nlr.gov

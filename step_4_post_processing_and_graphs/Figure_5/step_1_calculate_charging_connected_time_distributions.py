@@ -18,7 +18,7 @@
 # Input feathers come from:
 #   ../Figure_7/sunplot_dfs/L2_<venue>/
 #       random_<seed>/<matlab_results_date>/L2_<venue>_with_all_info_complete_patterns_df.feather
-# (written by ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py)
+# (written by ../Figure_7/step_5_create_sunplot.py)
 #
 # Output layout:
 #   data/random_<seed>/<matlab_results_date>/

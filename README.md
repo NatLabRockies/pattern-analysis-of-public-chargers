@@ -1,4 +1,4 @@
-# Pattern Analysis of Public Chargers
+# Pattern Analysis of Public Charging Sessions
 
 This repository contains the analysis code for the paper **"Nine Daily Behaviors of Public Level 2 Charging Stations Across Venue Types: A Clustering Analysis of Station-Day Profiles."**
 
@@ -24,11 +24,11 @@ Run the steps in order. Each script reads the outputs of the earlier steps from 
 
 1. **`step_1_additional_session_data_cleaning/`** cleans the combined EVW/AFDC L2 sessions further. It validates port/station IDs, attaches EVW port counts, and normalizes location fields.
 2. **`step_2_daily_profile_creation/`**
-   1. `step_1_split_data_for_pattern_analysis.py` filters sessions to 2019–2023 and splits sessions that cross midnight into daily sessions.
+   1. `step_1_process_data_for_pattern_analysis.py` filters sessions to 2019–2023 and splits sessions that cross midnight into daily sessions.
    2. `step_2_create_pattern_analysis_df.py` packs sessions into ports and builds a 288-bin (5-minute) profile for each port-day. In each bin, `0` = not occupied, `1` = charging and `2` = connected not charging.
 3. **`step_3_pattern_analysis_using_matlab/`**
    1. `step_1_prep_profile_data_for_matlab_pattern_analysis/` builds a station → venue lookup and splits the profiles by venue into MATLAB-ready CSVs.
-   2. `step_2_pattern_analysis_using_matlab/pattern_analysis_k_means_default.m` applies the Walsh-Hadamard transform and runs k-means clustering for each It picks the number of clusters with the elbow method and removes singleton clusters. Run it from its own directory.
+   2. `step_2_pattern_analysis_using_matlab/pattern_analysis_k_means.m` applies the Walsh-Hadamard transform and runs k-means clustering for each It picks the number of clusters with the elbow method and removes singleton clusters. Run it from its own directory.
 4. **`step_4_post_processing_and_graphs/`** post-processes the clustering results and creates the paper figures, with one folder per figure:
    - **Figure 7** (`step_1` through `step_5`) attaches clusters to profiles, classifies each cluster into one of nine behavior types, and draws the per-venue sunburst plots. Run Figure 7 before Figures 2, 5, 6, 8 and 9, which use its outputs.
    - **Figure 4** `step_1` produces the yearly and state counts used by Figures 3 and 4.

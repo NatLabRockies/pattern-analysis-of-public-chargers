@@ -6,10 +6,10 @@
 # time bins ("0.0", "5.0", ..., "1435.0"):
 #   frac = mean(profiles in state X at time t)
 #
-# Input feathers (same as ../Figure_8/step_1_calculate_charging_connected_bootstrap_cis_and_quartiles.py):
+# Input feathers (same as ../Figure_8/step_1_calculate_charging_connected_quartiles.py):
 #   ../Figure_7/sunplot_dfs/L2_<venue>/
 #       random_<seed>/<matlab_results_date>/L2_<venue>_with_all_info_complete_patterns_df.feather
-# (written by ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py)
+# (written by ../Figure_7/step_5_create_sunplot.py)
 #
 # Outputs:
 #   data/L2_<venue>/random_<seed>/<matlab_results_date>/

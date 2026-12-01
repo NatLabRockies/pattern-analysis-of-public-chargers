@@ -1,6 +1,6 @@
 # Script for creating Figure 4, a pair of US state geographic maps:
 #   Panel A - number of L2 charging station daily profiles by state (from the
-#             state counts written by step_1_state_yearly_and_total_counts.py)
+#             state counts written by step_1_calculate_state_yearly_and_total_counts.py)
 #   Panel B - number of AFDC L2 EV charging stations by state (Dec 31 2025)
 # Each panel is saved individually, and the two are stacked into one combined
 # figure saved as <today>/L2_combined_profiles_and_stations.png.
@@ -26,7 +26,7 @@ from matplotlib.colors import LogNorm
 
 
 # Pull profile_data_date from the shared current_results file so this script
-# reads the same state-count csv that step_1_state_yearly_and_total_counts.py
+# reads the same state-count csv that step_1_calculate_state_yearly_and_total_counts.py
 # just produced.
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[1]

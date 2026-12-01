@@ -14,7 +14,7 @@
 #       random_<seed>/<matlab_results_date>/L2_<venue>_with_all_info_complete_patterns_df.feather
 #
 # Outputs (CI and q25 / q75 columns in the same files), mirroring the per-venue
-# layout of ../Figure_7/step_2_create_dfs_for_detailed_cluster_plots.py:
+# layout of ../Figure_7/step_2_create_per_cluster_percentage_dfs.py:
 #   data/L2_<venue>/random_<seed>/<matlab_results_date>/
 #       L2_<venue>_charging_connected_bootstrap_cis.{feather,csv}
 #   data/overall/
@@ -56,7 +56,7 @@ random_number_seed = int(_current_results["random_number_seed"])
 matlab_results_date = _current_results["matlab_results_date"]
 
 # Inputs come from the per-venue feather written by
-# ../Figure_7/step_5_sunplot_matplotlib_wider_inner.py (one row per profile, with
+# ../Figure_7/step_5_create_sunplot.py (one row per profile, with
 # behavior_type, day_type, percent_0, percent_1, percent_2 columns).
 SUNPLOT_DFS_ROOT = (
     Path(__file__).resolve().parents[1]

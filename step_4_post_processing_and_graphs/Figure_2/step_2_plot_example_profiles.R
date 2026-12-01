@@ -1,6 +1,6 @@
 # Script for plotting Figure 2: a 2x3 grid of example L2 daily profiles, using
 # the example_patterns.csv written by
-# step_1_create_dfs_for_example_profile_and_transformed_version.py. The plot is
+# step_1_create_dfs_for_example_profiles.py. The plot is
 # saved to plots/<today>/example_patterns.jpeg.
 #
 # Author: Robin Steuteville
@@ -35,7 +35,7 @@ library(grid)
 library(ggpubr)
 
 # Date-stamped folder written by
-# step_1_create_dfs_for_example_profile_and_transformed_version.py. Update to
+# step_1_create_dfs_for_example_profiles.py. Update to
 # match the run whose example_patterns.csv should be plotted.
 data_date <- "07_17_2026"
 

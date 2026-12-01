@@ -3,7 +3,7 @@
 # results in step_3_pattern_analysis_using_matlab/step_2_pattern_analysis_using_matlab/,
 # and the per-cluster percentages are saved to
 # data/L2_<venue>/random_<seed>/<matlab_results_date>/.
-# Needs to be run before step_5_sunplot_matplotlib_wider_inner.py when
+# Needs to be run before step_5_create_sunplot.py when
 # generating sunplots with new data.
 #
 # Author: Robin Steuteville
